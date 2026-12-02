@@ -32,6 +32,10 @@ PROJECT_DIR = Path(__file__).resolve().parent
 OUTPUT_DIR = PROJECT_DIR / "outputs"
 OUTPUT_DIR.mkdir(exist_ok=True)
 SNAPSHOT_PATH = OUTPUT_DIR / "live_aqi_snapshot.csv"
+# City centers are from the Open-Meteo geocoder. Hyderabad station
+# coordinates are the published CAAQMS locations. This file is the list
+# the website pins, and the list this script requests.
+LOCATIONS_PATH = PROJECT_DIR / "data" / "map_locations.csv"
 
 # Open-Meteo needs no key. The CPCB resource is optional and is used only
 # when the environment variable below is set. The key is never written here.
@@ -63,51 +67,6 @@ HOURLY_VARIABLES = [
 MIN_POLLUTANTS = 3
 MIN_HOURS_24 = 16
 MIN_HOURS_8 = 6
-
-# City centers. Looked up once from the Open-Meteo geocoding API
-# (https://geocoding-api.open-meteo.com/v1/search, country IN, GeoNames).
-# When a name matched more than one town, the row below is the large city
-# in the right state. Amaravati is the Andhra Pradesh capital (GeoNames
-# feature PPLA), not the smaller towns of the same name in other states.
-# They are written here so a later run uses the same points.
-CITY_CENTERS = [
-    ("Ahmedabad", 23.02579, 72.58727),
-    ("Aizawl", 23.72894, 92.71791),
-    ("Amaravati", 16.54167, 80.51528),
-    ("Amritsar", 31.62234, 74.87534),
-    ("Bengaluru", 12.97194, 77.59369),
-    ("Bhopal", 23.25469, 77.40289),
-    ("Chandigarh", 30.73629, 76.78840),
-    ("Chennai", 13.08784, 80.27847),
-    ("Coimbatore", 11.00555, 76.96612),
-    ("Delhi", 28.65195, 77.23149),
-    ("Guwahati", 26.18440, 91.74580),
-    ("Hyderabad", 17.38405, 78.45636),
-    ("Jaipur", 26.91962, 75.78781),
-    ("Kochi", 9.93988, 76.26022),
-    ("Kolkata", 22.56263, 88.36304),
-    ("Lucknow", 26.83928, 80.92313),
-    ("Mumbai", 19.07283, 72.88261),
-    ("Patna", 25.59408, 85.13563),
-    ("Shillong", 25.56892, 91.88313),
-    ("Thiruvananthapuram", 8.48550, 76.94924),
-    ("Visakhapatnam", 17.68009, 83.20161),
-]
-
-# Hyderabad monitors in StationId order. Coordinates are the
-# published CAAQMS locations for these TSPCB stations (same station names
-# as stations.csv). Rounded to 4 decimals they match the CPCB Central
-# Control Room directory: Bollaram 17.5409, 78.3585; Central University
-# 17.4601, 78.3344; ICRISAT 17.5184, 78.2788; IDA Pashamylaram 17.5317,
-# 78.2189; Sanathnagar 17.4559, 78.4332; Zoo Park 17.3497, 78.4514.
-HYDERABAD_STATIONS = [
-    ("TG001", "Bollaram Industrial Area, Hyderabad - TSPCB", 17.540891, 78.358528),
-    ("TG002", "Central University, Hyderabad - TSPCB", 17.460103, 78.334361),
-    ("TG003", "ICRISAT Patancheru, Hyderabad - TSPCB", 17.5184, 78.278777),
-    ("TG004", "IDA Pashamylaram, Hyderabad - TSPCB", 17.5316895, 78.218939),
-    ("TG005", "Sanathnagar, Hyderabad - TSPCB", 17.4559458, 78.4332152),
-    ("TG006", "Zoo Park, Hyderabad - TSPCB", 17.349694, 78.451437),
-]
 
 # CPCB breakpoint knots: (concentration, sub-index).
 # The sub-index is a straight line between two knots. CPCB's own note says
@@ -182,27 +141,28 @@ def check_breakpoint_example() -> None:
         raise SystemExit("CO knot check failed: 1.0 mg/m³ should be sub-index 50.")
 
 
+def load_map_locations() -> pd.DataFrame:
+    """Read map pins. Row order is the order of the live request."""
+    locations = pd.read_csv(
+        LOCATIONS_PATH,
+        dtype={"place_name": "string", "place_type": "string", "station_id": "string"},
+    )
+    locations["station_id"] = locations["station_id"].fillna("")
+    return locations
+
+
 def places_to_fetch() -> list[dict]:
-    """One dictionary per place, cities first, then the six stations."""
+    """One dictionary per place, in the order of data/map_locations.csv."""
     places = []
-    for name, latitude, longitude in CITY_CENTERS:
+    for row in load_map_locations().itertuples(index=False):
+        station_id = "" if pd.isna(row.station_id) else str(row.station_id)
         places.append(
             {
-                "place_type": "city",
-                "place_name": name,
-                "station_id": "",
-                "latitude": latitude,
-                "longitude": longitude,
-            }
-        )
-    for station_id, name, latitude, longitude in HYDERABAD_STATIONS:
-        places.append(
-            {
-                "place_type": "hyderabad_station",
-                "place_name": name,
+                "place_type": str(row.place_type),
+                "place_name": str(row.place_name),
                 "station_id": station_id,
-                "latitude": latitude,
-                "longitude": longitude,
+                "latitude": float(row.latitude),
+                "longitude": float(row.longitude),
             }
         )
     return places
@@ -405,10 +365,11 @@ def check_snapshot(table: pd.DataFrame) -> None:
 
     cities = table[table["place_type"] == "city"]
     stations = table[table["place_type"] == "hyderabad_station"]
-    expected_cities = [name for name, _, _ in CITY_CENTERS]
+    expected = places_to_fetch()
+    expected_cities = [place["place_name"] for place in expected if place["place_type"] == "city"]
     if cities["place_name"].tolist() != expected_cities:
         raise SystemExit("The city rows are not the 21 cities, in order.")
-    expected_ids = [station_id for station_id, _, _, _ in HYDERABAD_STATIONS]
+    expected_ids = [place["station_id"] for place in expected if place["place_type"] == "hyderabad_station"]
     if stations["station_id"].tolist() != expected_ids:
         raise SystemExit("The Hyderabad station rows are not TG001–TG006.")
 

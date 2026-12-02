@@ -1,0 +1,28 @@
+place_name,place_type,station_id,latitude,longitude
+Ahmedabad,city,,23.02579,72.58727
+Aizawl,city,,23.72894,92.71791
+Amaravati,city,,16.54167,80.51528
+Amritsar,city,,31.62234,74.87534
+Bengaluru,city,,12.97194,77.59369
+Bhopal,city,,23.25469,77.40289
+Chandigarh,city,,30.73629,76.78840
+Chennai,city,,13.08784,80.27847
+Coimbatore,city,,11.00555,76.96612
+Delhi,city,,28.65195,77.23149
+Guwahati,city,,26.18440,91.74580
+Hyderabad,city,,17.38405,78.45636
+Jaipur,city,,26.91962,75.78781
+Kochi,city,,9.93988,76.26022
+Kolkata,city,,22.56263,88.36304
+Lucknow,city,,26.83928,80.92313
+Mumbai,city,,19.07283,72.88261
+Patna,city,,25.59408,85.13563
+Shillong,city,,25.56892,91.88313
+Thiruvananthapuram,city,,8.48550,76.94924
+Visakhapatnam,city,,17.68009,83.20161
+"Bollaram Industrial Area, Hyderabad - TSPCB",hyderabad_station,TG001,17.540891,78.358528
+"Central University, Hyderabad - TSPCB",hyderabad_station,TG002,17.460103,78.334361
+"ICRISAT Patancheru, Hyderabad - TSPCB",hyderabad_station,TG003,17.5184,78.278777
+"IDA Pashamylaram, Hyderabad - TSPCB",hyderabad_station,TG004,17.5316895,78.218939
+"Sanathnagar, Hyderabad - TSPCB",hyderabad_station,TG005,17.4559458,78.4332152
+"Zoo Park, Hyderabad - TSPCB",hyderabad_station,TG006,17.349694,78.451437
