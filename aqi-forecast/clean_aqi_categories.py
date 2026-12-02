@@ -1,23 +1,13 @@
 """
-Step 3 — Fill short gaps, and label each day with an AQI color band.
+Fill short gaps and label each day with an Indian AQI category.
 
-AQI means Air Quality Index: a single number that summarises how polluted
-the air was that day. A lower number is cleaner air.
+Reads india_cities_daily.csv and hyderabad_stations_daily.csv. Inside
+each city and each Hyderabad station, a gap of 1, 2, or 3 days is filled
+only when both neighbouring days have a reading. Longer gaps stay empty.
+No rows are dropped. Writes new files and does not overwrite the inputs.
 
-Step 2 saved two daily tables and left every missing day empty. This
-script does only Step 3:
-
-  1. Read those two tables. It does not change the Step 1 or Step 2 files.
-  2. Inside each city, and inside each Hyderabad station, fill a hole in
-     the numbers only when that hole is 1, 2, or 3 days long and the days
-     on both sides have a reading.
-  3. Leave a longer hole empty, so the website can say "no reading".
-  4. Give every day that still has an AQI number a category from Good
-     through Severe. A day with no AQI gets no category.
-  5. Save new CSV files. No row is deleted.
-
-How to run (from the aqi-forecast folder):
-    .venv/bin/python step3_clean_and_bands.py
+Run from the aqi-forecast folder:
+    .venv/bin/python clean_aqi_categories.py
 """
 
 from pathlib import Path
@@ -25,18 +15,12 @@ from pathlib import Path
 import pandas as pd
 
 
-# ---------------------------------------------------------------------------
-# Paths. Path(__file__) is "this script's file". .parent is the folder it
-# lives in, so the script works no matter which folder you run it from.
-# ---------------------------------------------------------------------------
+# Paths are based on this file, so the script runs from any working directory.
 PROJECT_DIR = Path(__file__).resolve().parent
 OUTPUT_DIR = PROJECT_DIR / "outputs"
 
-# Step 2 files. This script only reads them.
 CITY_INPUT_PATH = OUTPUT_DIR / "india_cities_daily.csv"
 STATION_INPUT_PATH = OUTPUT_DIR / "hyderabad_stations_daily.csv"
-
-# New Step 3 files. Different names, so Step 2's outputs stay as they are.
 CITY_OUTPUT_PATH = OUTPUT_DIR / "india_cities_daily_clean.csv"
 STATION_OUTPUT_PATH = OUTPUT_DIR / "hyderabad_stations_daily_clean.csv"
 
@@ -44,8 +28,7 @@ STATION_OUTPUT_PATH = OUTPUT_DIR / "hyderabad_stations_daily_clean.csv"
 # empty. One day, two days, or three days.
 GAP_LIMIT = 3
 
-# Number columns written by Step 2. Text columns such as City or
-# StationName are not interpolated.
+# Text columns such as City or StationName are not interpolated.
 NUMERIC_COLUMNS = [
     "PM2.5",
     "PM10",
@@ -79,31 +62,21 @@ BAND_LABELS = [label for _, label in AQI_BANDS] + [SEVERE_LABEL]
 def fill_short_gaps(readings: pd.Series, limit: int = GAP_LIMIT) -> pd.Series:
     """Fill holes of 1, 2, or 3 days. Leave longer holes empty.
 
-    readings is one city's, or one station's, values already sorted by
-    date. Step 2 put every calendar day in the table, so each row is the
-    next day. NaN means the cell is empty.
+    readings is one city or one station, already sorted by date, with one
+    row per calendar day.
 
-    interpolate draws a straight line between the nearest real reading
-    before a hole and the nearest real reading after it.
-    limit_area="inside" refuses to guess a hole at the very start or the
-    very end, because a line needs a real reading on both sides.
-
-    Pandas' own limit=3 would still fill the first 3 days of a long hole
-    and leave the rest empty. That would hide part of Mumbai's empty
-    stretch. Here the hole is measured first. The straight line is kept
-    only when the whole hole is 1, 2, or 3 days. A longer hole is put
-    back to empty, every day of it.
+    Interpolation draws a straight line between the readings on either
+    side. limit_area="inside" leaves a hole at the start or end empty.
+    pandas limit=3 would still fill the first three days of a longer hole.
+    The hole is measured first, and the line is kept only when the whole
+    hole is 1, 2, or 3 days. Mumbai's long empty stretch stays empty.
     """
     straight_line = readings.interpolate(method="linear", limit_area="inside")
 
     missing = readings.isna()
-    # shift moves the True/False values down by one row. Where today's
-    # "missing?" flag differs from yesterday's, a new run starts. cumsum
-    # numbers those runs, so every day in the same hole shares one id.
+    # Number each run of consecutive empty or present days.
     new_run = missing.ne(missing.shift(fill_value=False))
     run_id = new_run.cumsum()
-    # transform("size") writes the length of each run back onto every day
-    # in that run. A 4-day hole gets the number 4 on each of its 4 rows.
     hole_length = missing.groupby(run_id).transform("size")
     short_hole = missing & hole_length.le(limit)
 
@@ -120,7 +93,7 @@ def fill_table(table: pd.DataFrame, group_columns: list[str]) -> pd.DataFrame:
     timeline. A gap in Delhi is never filled using a Mumbai reading.
     """
     pieces = []
-    # sort=False keeps the city order, or the station order, from Step 2.
+    # sort=False keeps the existing city and station order.
     for _, group in table.groupby(group_columns, sort=False):
         group = group.sort_values("Date").copy()
         for column in NUMERIC_COLUMNS:
@@ -134,16 +107,11 @@ def fill_table(table: pd.DataFrame, group_columns: list[str]) -> pd.DataFrame:
 
 
 def aqi_category(aqi: pd.Series) -> pd.Series:
-    """Turn an AQI number into a band name. Empty AQI stays empty.
+    """Band name for an AQI value. An empty AQI stays an empty category.
 
-    pd.cut slices a number column into bins. The bins are the edges:
-    0, 50, 100, 200, 300, 400, and then "no upper limit".
-    right=True means the right edge is inside the bin, so 50 is Good
-    and 400 is Very Poor. include_lowest=True keeps an AQI of 0 in Good.
-    The last bin has no ceiling, so 401 and 2049 are both Severe.
-
-    Where AQI is NaN, pd.cut also gives an empty label. That empty label
-    is kept, so a day with no reading has no category either.
+    Bin edges are 0, 50, 100, 200, 300, 400, then no upper limit.
+    The right edge is included, so 50 is Good and 400 is Very Poor.
+    401 and 2049 are both Severe.
     """
     bands = pd.cut(
         aqi,
@@ -152,8 +120,7 @@ def aqi_category(aqi: pd.Series) -> pd.Series:
         right=True,
         include_lowest=True,
     )
-    # astype("object") makes a normal text column. Leave the empty labels
-    # as empty. Do not turn them into the word "nan".
+    # Keep empty labels empty instead of the text "nan".
     named = pd.Series(bands.astype("object"), index=aqi.index)
     named.loc[aqi.isna()] = pd.NA
     return named
@@ -204,9 +171,9 @@ def check_short_gap_rule(before: pd.Series, after: pd.Series, limit: int = GAP_L
             left_value = before.iloc[i - 1]
             right_value = before.iloc[j]
             span = length + 1
-            for step in range(length):
-                expected = left_value + (right_value - left_value) * (step + 1) / span
-                actual = filled_days.iloc[step]
+            for offset in range(length):
+                expected = left_value + (right_value - left_value) * (offset + 1) / span
+                actual = filled_days.iloc[offset]
                 if abs(actual - expected) > 1e-6:
                     raise SystemExit("A short gap was not filled with a straight line.")
         elif filled_days.notna().any():
@@ -299,36 +266,20 @@ def print_aqi_summary(original: pd.DataFrame, cleaned: pd.DataFrame, group_colum
 
 
 def main() -> None:
-    # ------------------------------------------------------------------
-    # 1. LOAD the Step 2 tables
-    # pd.read_csv reads a CSV file into a DataFrame (pandas' name for a
-    # table). parse_dates turns the Date text into a real date.
-    # ------------------------------------------------------------------
     cities = pd.read_csv(CITY_INPUT_PATH, parse_dates=["Date"])
     stations = pd.read_csv(STATION_INPUT_PATH, parse_dates=["Date"])
 
-    print("=== Step 2 inputs (read only) ===")
+    print("=== Inputs ===")
     print(f"Cities:   {CITY_INPUT_PATH.name}  rows: {len(cities):,}")
     print(f"Stations: {STATION_INPUT_PATH.name}  rows: {len(stations):,}")
     print(f"Empty AQI days before cleaning — cities: {int(cities['AQI'].isna().sum()):,}")
     print(f"Empty AQI days before cleaning — stations: {int(stations['AQI'].isna().sum()):,}")
     print()
 
-    # ------------------------------------------------------------------
-    # 2. FILL short gaps
-    # A groupby splits the table into one piece per city, or per station.
-    # The fill runs inside each piece, in date order, and the pieces are
-    # stacked back together. Rows that were already complete are not
-    # changed. Rows that are still empty are not deleted.
-    # ------------------------------------------------------------------
     cities_clean = fill_table(cities, ["City"])
     stations_clean = fill_table(stations, ["StationId", "StationName"])
 
-    # ------------------------------------------------------------------
-    # 3. AQI CATEGORY
-    # A new text column. Days above 400, including days above 1000, are
-    # Severe. Days whose AQI is still empty stay empty in this column too.
-    # ------------------------------------------------------------------
+    # Above 400, including values above 1000, is Severe. Empty AQI stays empty.
     cities_clean["AQI_Category"] = aqi_category(cities_clean["AQI"])
     stations_clean["AQI_Category"] = aqi_category(stations_clean["AQI"])
 
@@ -363,11 +314,6 @@ def main() -> None:
     print(f"Short days filled:     {mumbai_before - mumbai_after:,}")
     print()
 
-    # ------------------------------------------------------------------
-    # 4. CHECK, then save
-    # The checks refuse to save a table that dropped a row, filled a long
-    # hole, or left a reading above 1000 without the Severe label.
-    # ------------------------------------------------------------------
     check_table(cities, cities_clean, ["City"])
     check_table(stations, stations_clean, ["StationId", "StationName"])
     print("Checks passed: no rows dropped, long gaps still empty, bands match.")
@@ -377,11 +323,7 @@ def main() -> None:
     stations_clean.to_csv(STATION_OUTPUT_PATH, index=False)
     print(f"Saved: {CITY_OUTPUT_PATH}")
     print(f"Saved: {STATION_OUTPUT_PATH}")
-    print()
-    print("Step 3 complete.")
 
 
 if __name__ == "__main__":
-    # This standard Python line means: "only run main() if this file
-    # was executed directly, not if another file imported it."
     main()

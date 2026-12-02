@@ -1,22 +1,12 @@
 """
-Step 2 — Widen the daily history from Hyderabad to famous Indian cities.
+Build daily series for the selected Indian cities and for Hyderabad's stations.
 
-AQI means Air Quality Index: a single number that summarises how polluted
-the air was that day. A lower number is cleaner air.
+Average each city's stations into one row per day, and keep Hyderabad's
+six monitors as their own rows. Every calendar day in each series is
+present. Missing measurements stay empty; they are not interpolated here.
 
-Step 1 built one city-average series for Hyderabad only. This script does
-only Step 2:
-
-  1. Load the same two spreadsheets Step 1 used.
-  2. Keep a list of famous Indian cities, not just Hyderabad.
-  3. Average each city's stations into one row per day.
-  4. Also keep Hyderabad's 6 monitoring stations as their own daily rows.
-  5. Put every calendar day in each series on the calendar. Leave gaps
-     empty. Filling those gaps is Step 3, so this script does not do it.
-  6. Plot Hyderabad's 6 stations so the result is easy to review.
-
-How to run (from the aqi-forecast folder):
-    .venv/bin/python step2_india_cities.py
+Run from the aqi-forecast folder:
+    .venv/bin/python prepare_india_cities.py
 """
 
 from pathlib import Path
@@ -26,10 +16,7 @@ import pandas as pd
 import matplotlib.pyplot as plt
 
 
-# ---------------------------------------------------------------------------
-# Paths. Path(__file__) is "this script's file". .parent is the folder it
-# lives in, so the script works no matter which folder you run it from.
-# ---------------------------------------------------------------------------
+# Paths are based on this file, so the script runs from any working directory.
 PROJECT_DIR = Path(__file__).resolve().parent
 DATA_DIR = PROJECT_DIR / "data"
 OUTPUT_DIR = PROJECT_DIR / "outputs"
@@ -40,9 +27,8 @@ STATIONS_PATH = DATA_DIR / "stations.csv"
 CITY_CSV_PATH = OUTPUT_DIR / "india_cities_daily.csv"
 STATION_CSV_PATH = OUTPUT_DIR / "hyderabad_stations_daily.csv"
 CHART_PATH = OUTPUT_DIR / "hyderabad_stations_aqi.png"
-# Step 1's Hyderabad file. We only read it, to check our city average
-# still agrees. This script never writes that file.
-STEP1_HYDERABAD_PATH = OUTPUT_DIR / "hyderabad_daily.csv"
+# City-average file from prepare_hyderabad_daily.py. Read only, for a check.
+HYDERABAD_DAILY_PATH = OUTPUT_DIR / "hyderabad_daily.csv"
 
 # Where these files came from (a public copy of the Kaggle dataset).
 # Original Kaggle page: https://www.kaggle.com/datasets/rohanrao/air-quality-data-in-india
@@ -58,10 +44,8 @@ SOURCE_RAW_STATIONS = (
     "dataset/data/raw/stations.csv"
 )
 
-# Famous cities the website will show. Every name here is a City value in
-# stations.csv. Some of them have a station address but no daily readings
-# in station_day.csv; the script reports those and leaves them out of the
-# table, because there is no number to average.
+# Every name is a City value in stations.csv. A city with no rows in
+# station_day.csv is reported and left out; there is nothing to average.
 FAMOUS_CITIES = [
     "Hyderabad",
     "Delhi",
@@ -127,12 +111,10 @@ def expand_daily_calendar(table: pd.DataFrame, id_columns: list[str]) -> pd.Data
     id_columns are the label columns, such as ["City"] or
     ["StationId", "StationName"]. Date is a real datetime column.
 
-    asfreq("D") rebuilds each series on a daily calendar ("D" means day),
-    from that series' first date to its last date. A day nobody reported
-    becomes a row of empty cells. Empty is NaN: pandas' word for missing.
+    asfreq("D") rebuilds each series on a daily calendar from its first
+    date to its last. A day with no report becomes an empty row.
 
-    This does not call fillna or interpolate. Those would invent numbers.
-    Step 3 is where gaps get handled. Here a gap stays a gap.
+    This does not call fillna or interpolate. A gap stays a gap.
     """
     pieces = []
     # sort=False keeps the city order (or station order) we already set.
@@ -154,7 +136,6 @@ def expand_daily_calendar(table: pd.DataFrame, id_columns: list[str]) -> pd.Data
 
 def missing_aqi_report(table: pd.DataFrame, id_columns: list[str]) -> pd.DataFrame:
     """Count empty AQI cells in each group, after the calendar is complete."""
-    # .isna() is True where AQI is empty. .sum() counts those Trues.
     summary = (
         table.groupby(id_columns, sort=False)
         .agg(
@@ -171,12 +152,6 @@ def missing_aqi_report(table: pd.DataFrame, id_columns: list[str]) -> pd.DataFra
 def main() -> None:
     ensure_raw_files()
 
-    # ------------------------------------------------------------------
-    # 1. LOAD
-    # pd.read_csv reads a CSV file (Comma-Separated Values: a table saved
-    # as plain text, with commas between columns) into a DataFrame.
-    # A DataFrame is pandas' name for a table: rows and named columns.
-    # ------------------------------------------------------------------
     station_day = pd.read_csv(STATION_DAY_PATH)
     stations = pd.read_csv(STATIONS_PATH)
 
@@ -186,33 +161,13 @@ def main() -> None:
     print(f"Source URL: {SOURCE_URL}")
     print()
 
-    # ------------------------------------------------------------------
-    # 2. MERGE
-    # Merge means: join two tables using a shared column, like a VLOOKUP
-    # in Excel or a JOIN in SQL.
-    #
-    # station_day has StationId, Date, and pollutant numbers, but not the
-    # city name. stations has StationId, StationName, City, State, Status.
-    # We merge "on" StationId so every daily reading picks up its city.
-    #
-    # how="left" keeps every row from station_day (the left table), and
-    # adds matching info from stations.
-    # ------------------------------------------------------------------
+    # station_day has the readings; stations has the city. Join on StationId.
     merged = station_day.merge(stations, on="StationId", how="left")
     print(f"After merge, rows: {len(merged):,}  (same as station_day, plus city columns)")
     print()
 
-    # In the CSV, Date is text like "2017-11-24". pd.to_datetime turns
-    # that text into a real date, so we can sort by time and build a
-    # daily calendar later.
     merged["Date"] = pd.to_datetime(merged["Date"])
 
-    # ------------------------------------------------------------------
-    # 3. FAMOUS CITIES — one average per city per day
-    # isin means "is this value in the list?". The filter keeps rows
-    # whose City is one of the famous cities, and drops the rest.
-    # .copy() makes a real new table, so later edits do not change merged.
-    # ------------------------------------------------------------------
     city_rows = merged[merged["City"].isin(FAMOUS_CITIES)].copy()
 
     cities_present = [city for city in FAMOUS_CITIES if (city_rows["City"] == city).any()]
@@ -232,15 +187,7 @@ def main() -> None:
             print(f"  {city}")
     print()
 
-    # groupby puts rows that share the same City AND the same Date into
-    # one group. .mean(numeric_only=True) averages the number columns in
-    # that group (PM2.5, AQI, and so on) and skips text such as
-    # StationName or AQI_Bucket. A text column cannot be averaged.
-    #
-    # Delhi has many stations, so one date can start as many rows and
-    # end as one city average. A city with a single station keeps that
-    # station's number, because the average of one number is itself.
-    # as_index=False keeps City and Date as normal columns.
+    # One row per city per day. Numeric columns are averaged; text is not.
     city_daily = city_rows.groupby(["City", "Date"], as_index=False).mean(numeric_only=True)
 
     city_order = {city: position for position, city in enumerate(FAMOUS_CITIES)}
@@ -261,18 +208,11 @@ def main() -> None:
     print(city_report.to_string(index=False))
     print()
 
-    # index=False because City and Date are already normal columns.
     city_daily.to_csv(CITY_CSV_PATH, index=False)
     print(f"Saved city daily table: {CITY_CSV_PATH}")
     print()
 
-    # ------------------------------------------------------------------
-    # 4. HYDERABAD STATIONS — one row per station per day
-    # This is the other half of Step 2. The city table above averages
-    # Hyderabad's stations together. Here each station stays separate,
-    # so a map can put a point on Bollaram, Sanathnagar, Zoo Park, and
-    # the other three.
-    # ------------------------------------------------------------------
+    # Station-level rows, not folded into the city average.
     hyderabad_stations = merged[merged["StationId"].isin(HYDERABAD_STATION_IDS)].copy()
 
     print("=== Hyderabad stations ===")
@@ -289,10 +229,7 @@ def main() -> None:
     print(f"Hyderabad station-day rows: {len(hyderabad_stations):,}")
     print()
 
-    # There is already one row per station per day in this file. Grouping
-    # anyway makes the rule obvious, and a duplicate could not sneak
-    # through as two rows. StationName is text, so we attach it afterwards
-    # instead of trying to average it.
+    # StationName is text, so it is attached after the numeric average.
     station_daily = hyderabad_stations.groupby(["StationId", "Date"], as_index=False).mean(
         numeric_only=True
     )
@@ -317,11 +254,7 @@ def main() -> None:
     print(f"Saved Hyderabad station table: {STATION_CSV_PATH}")
     print()
 
-    # ------------------------------------------------------------------
-    # 5. Plot the 6 Hyderabad stations
-    # One line per station. Date is left to right, AQI is up and down.
-    # A missing AQI is a break in that line, not a zero and not a guess.
-    # ------------------------------------------------------------------
+    # One line per station. A missing AQI is a break, not a zero.
     fig, ax = plt.subplots(figsize=(12, 6))
     colors = ["#1f4e79", "#c45911", "#548235", "#c00000", "#7030a0", "#0d7377"]
     for color, station_id in zip(colors, HYDERABAD_STATION_IDS):
@@ -329,7 +262,6 @@ def main() -> None:
         if one_station.empty:
             continue
         full_name = one_station["StationName"].iloc[0]
-        # "Bollaram Industrial Area, Hyderabad - TSPCB" -> the place name.
         short_name = full_name.split(",")[0]
         ax.plot(
             one_station["Date"],
@@ -349,44 +281,32 @@ def main() -> None:
     print(f"Saved chart: {CHART_PATH}")
     print()
 
-    # ------------------------------------------------------------------
-    # 6. Check the Hyderabad city average against Step 1
-    # Step 1 saved hyderabad_daily.csv with the same average. Reading it
-    # here does not change that file. If the AQI values disagree, stop,
-    # because later steps would be starting from a different history.
-    # ------------------------------------------------------------------
-    if STEP1_HYDERABAD_PATH.exists():
-        step1 = pd.read_csv(STEP1_HYDERABAD_PATH, parse_dates=["Date"]).set_index("Date").sort_index()
-        step2_hyderabad = (
+    # Confirm the Hyderabad city average matches hyderabad_daily.csv.
+    # fillna(0) is only for the comparison; nothing is written back.
+    if HYDERABAD_DAILY_PATH.exists():
+        reference = pd.read_csv(HYDERABAD_DAILY_PATH, parse_dates=["Date"]).set_index("Date").sort_index()
+        hyderabad_city = (
             city_daily.loc[city_daily["City"] == "Hyderabad"]
             .set_index("Date")
             .sort_index()
         )
-        shared_columns = [column for column in step1.columns if column in step2_hyderabad.columns]
-        left = step1[shared_columns]
-        right = step2_hyderabad[shared_columns]
+        shared_columns = [column for column in reference.columns if column in hyderabad_city.columns]
+        left = reference[shared_columns]
+        right = hyderabad_city[shared_columns]
         same_dates = left.index.equals(right.index)
-        # eq treats NaN as not equal to NaN, so also require the empty
-        # cells to sit in the same places. fillna(0) is only for the
-        # comparison; it is not written back to either table.
         same_gaps = left.isna().eq(right.isna()).all().all()
         same_numbers = left.fillna(0).eq(right.fillna(0)).all().all()
         aqi_matches = bool(same_dates and same_gaps and same_numbers)
-        print("=== Check against Step 1 ===")
+        print("=== Check against hyderabad_daily.csv ===")
         print(f"Same dates: {same_dates}")
-        print(f"Hyderabad city series matches Step 1 on every shared column: {aqi_matches}")
+        print(f"Hyderabad city series matches hyderabad_daily.csv on every shared column: {aqi_matches}")
         if not aqi_matches:
             raise SystemExit(
                 "Hyderabad city average does not match aqi-forecast/outputs/hyderabad_daily.csv"
             )
     else:
-        print("Step 1 file not found, so the match check was skipped.")
-
-    print()
-    print("Step 2 complete.")
+        print("hyderabad_daily.csv was not found, so the match check was skipped.")
 
 
 if __name__ == "__main__":
-    # This standard Python line means: "only run main() if this file
-    # was executed directly, not if another file imported it."
     main()

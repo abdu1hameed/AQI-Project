@@ -1,33 +1,17 @@
 """
-Step 4 — Fetch a live air-quality estimate and turn it into an Indian AQI.
+Fetch a live air-quality estimate and convert it to an Indian AQI.
 
-AQI means Air Quality Index: a single number that summarises how polluted
-the air is. A lower number is cleaner air.
+Uses the Open-Meteo Air Quality API (CAMS global, about 45 km). No API key.
+The official CPCB feed on data.gov.in is used only when DATA_GOV_IN_API_KEY
+is set. us_aqi is the United States scale and is not requested.
 
-The official CPCB feed (data.gov.in) is the real monitoring-station feed,
-but it needs an API key. This script does not have that key, and it does
-not invent one. It uses the Open-Meteo Air Quality API instead, which is
-public and needs no key.
+PM2.5, PM10, NO2, and SO2 use a 24-hour mean. CO and O3 use an 8-hour mean.
+CO is converted from µg/m³ to mg/m³. The indicative AQI is the worst CPCB
+sub-index, labelled with the Indian bands. The snapshot does not overwrite
+the historical CSV files.
 
-Open-Meteo serves the CAMS global model. CAMS is a computer estimate on a
-grid about 45 km wide, not a CPCB monitor sitting in a neighbourhood. The
-number can differ from the station on the CPCB website. Open-Meteo also
-offers a field called us_aqi. That is the United States AQI, a different
-scale. This script does not request it and does not use it.
-
-What this script does:
-  1. Read the 21 cities that Step 2 kept, at a recorded city-center point.
-  2. Read Hyderabad's 6 stations at their published monitor coordinates.
-  3. Download the latest hourly pollutant concentrations.
-  4. Average them the way CPCB does: 24 hours for PM2.5, PM10, NO2, and
-     SO2; 8 hours for CO and O3.
-  5. Turn each pollutant into a sub-index with the CPCB breakpoints. The
-     indicative Indian AQI is the worst of those sub-indices.
-  6. Label that number with the same six bands as Step 3.
-  7. Save one snapshot CSV. It does not change Step 1, 2, or 3 files.
-
-How to run (from the aqi-forecast folder):
-    .venv/bin/python step4_live_aqi.py
+Run from the aqi-forecast folder:
+    .venv/bin/python fetch_live_aqi.py
 """
 
 import json
@@ -43,10 +27,7 @@ from zoneinfo import ZoneInfo
 import pandas as pd
 
 
-# ---------------------------------------------------------------------------
-# Paths. Path(__file__) is "this script's file". .parent is the folder it
-# lives in, so the script works no matter which folder you run it from.
-# ---------------------------------------------------------------------------
+# Paths are based on this file, so the script runs from any working directory.
 PROJECT_DIR = Path(__file__).resolve().parent
 OUTPUT_DIR = PROJECT_DIR / "outputs"
 OUTPUT_DIR.mkdir(exist_ok=True)
@@ -113,7 +94,7 @@ CITY_CENTERS = [
     ("Visakhapatnam", 17.68009, 83.20161),
 ]
 
-# Hyderabad monitors, same StationId order as Step 2. Coordinates are the
+# Hyderabad monitors in StationId order. Coordinates are the
 # published CAAQMS locations for these TSPCB stations (same station names
 # as stations.csv). Rounded to 4 decimals they match the CPCB Central
 # Control Room directory: Bollaram 17.5409, 78.3585; Central University
@@ -170,7 +151,7 @@ def round_half_up(value: float) -> int:
 
 
 def category_for(aqi: int | None) -> str | None:
-    """Same six bands as Step 3. Empty AQI stays an empty category.
+    """Indian AQI bands. An empty AQI stays an empty category.
 
     50 is Good, 51 is Satisfactory, 400 is Very Poor, and anything above
     400 is Severe.
@@ -229,7 +210,7 @@ def places_to_fetch() -> list[dict]:
 
 def fetch_json(url: str) -> dict | list:
     """Download JSON. The caller does not print the URL, so a key cannot leak."""
-    request = urllib.request.Request(url, headers={"User-Agent": "aqi-forecast-step4"})
+    request = urllib.request.Request(url, headers={"User-Agent": "aqi-forecast"})
     with urllib.request.urlopen(request, timeout=60) as response:
         return json.load(response)
 
@@ -405,7 +386,7 @@ def try_cpcb_feed() -> None:
     query = urllib.parse.urlencode({"api-key": key, "format": "json", "limit": 5})
     url = CPCB_RESOURCE_URL + "?" + query
     try:
-        request = urllib.request.Request(url, headers={"User-Agent": "aqi-forecast-step4"})
+        request = urllib.request.Request(url, headers={"User-Agent": "aqi-forecast"})
         with urllib.request.urlopen(request, timeout=30) as response:
             status = getattr(response, "status", 200)
         print(f"CPCB feed responded with status {status}. The snapshot file is still Open-Meteo.")
@@ -426,7 +407,7 @@ def check_snapshot(table: pd.DataFrame) -> None:
     stations = table[table["place_type"] == "hyderabad_station"]
     expected_cities = [name for name, _, _ in CITY_CENTERS]
     if cities["place_name"].tolist() != expected_cities:
-        raise SystemExit("The city rows are not the 21 Step 2 cities, in order.")
+        raise SystemExit("The city rows are not the 21 cities, in order.")
     expected_ids = [station_id for station_id, _, _, _ in HYDERABAD_STATIONS]
     if stations["station_id"].tolist() != expected_ids:
         raise SystemExit("The Hyderabad station rows are not TG001–TG006.")
@@ -508,11 +489,7 @@ def main() -> None:
 
     table.to_csv(SNAPSHOT_PATH, index=False)
     print(f"Saved: {SNAPSHOT_PATH}")
-    print()
-    print("Step 4 complete.")
 
 
 if __name__ == "__main__":
-    # This standard Python line means: "only run main() if this file
-    # was executed directly, not if another file imported it."
     main()
