@@ -1,34 +1,37 @@
 # AQI Project
 
-This project forecasts **Hyderabad's next-day air quality category** and will deliver that forecast as a small website.
+This project is a small website about air quality in India. It will show the **current** AQI, and the AQI on a **past date** you pick. The map covers famous Indian cities, with a closer look at Hyderabad and the exact spot of each of its monitoring stations.
 
-AQI means Air Quality Index: one number that sums up how polluted the air was. Categories (Good, Satisfactory, Moderate, and so on) are easier to read than the raw number, so the model predicts the **category for tomorrow**, not the exact AQI value.
+AQI means Air Quality Index: one number that sums up how polluted the air was that day. A lower number is cleaner air.
 
-The model is a **decision tree** (`DecisionTreeClassifier`). A decision tree learns simple yes/no questions from past days (for example, "was yesterday's PM2.5 high?") and uses the answers to pick a category.
+The code lives in the `aqi-forecast/` folder.
 
 ## Plan
 
-Work happens in six steps. Only Step 1 is done so far. The code for that step lives in the `aqi-forecast/` folder.
-
-1. **Load and plot.** Load the station and city spreadsheets, merge them, keep Hyderabad, average all stations into one row per day, fill the calendar so every day is present, and plot daily AQI.
-2. **Target.** Turn the AQI number into category bins, then use `shift(-1)` so each row's target is **tomorrow's** category.
-3. **Clean.** Fill short gaps with `interpolate(limit=3)`, add the month as a feature, and `dropna` so only complete rows remain.
-4. **Train.** Fit a `DecisionTreeClassifier` with `max_depth=5`. Split by time (first 80% of days to train, last 20% to test). Compare against a simple baseline and draw a confusion matrix.
-5. **Save and build.** Save the trained model with `joblib` and build the website that uses it.
-6. **Deploy.** Put the website online and finish this README with how to run it.
+1. **Load the historical data (done).** Load the station and city spreadsheets, keep Hyderabad, average its stations into one row per day, and plot that series.
+2. **Widen it to India (done).** Build a daily average for the famous cities, and keep Hyderabad split into its 6 stations. Every calendar day in each series is present. Days with no reading stay empty.
+3. **Clean the data and add the AQI color bands** (Good to Severe). Not started.
+4. **Add live current AQI** from a live public feed. Not started.
+5. **Add map coordinates** (latitude and longitude) for Hyderabad's 6 stations and the famous cities. Not started.
+6. **Build the website.** An India map colored by AQI, a Hyderabad close-up, a switch between now and a chosen past date, and a clear page. Not started.
+7. **Save and publish.** Not started.
 
 ## What is in the repo
 
 ```
 aqi-forecast/
-  step1_load_data.py    Step 1 script
-  requirements.txt      pandas and matplotlib
+  step1_load_data.py              Step 1 script
+  step2_india_cities.py           Step 2 script
+  requirements.txt                pandas and matplotlib
   data/
-    station_day.csv     daily readings for every station
-    stations.csv        which city each station is in
+    station_day.csv               daily readings for every station
+    stations.csv                  which city each station is in
   outputs/
-    hyderabad_daily.csv Hyderabad, one row per day
+    hyderabad_daily.csv           Step 1: Hyderabad, one row per day
     hyderabad_daily_aqi.png
+    india_cities_daily.csv        Step 2: famous cities, one row per city per day
+    hyderabad_stations_daily.csv  Step 2: Hyderabad's 6 stations, one row each per day
+    hyderabad_stations_aqi.png
 ```
 
 From the repo root:
@@ -36,9 +39,12 @@ From the repo root:
 ```bash
 pip install -r aqi-forecast/requirements.txt
 python aqi-forecast/step1_load_data.py
+python aqi-forecast/step2_india_cities.py
 ```
 
-The script writes the CSV and the chart into `aqi-forecast/outputs/`.
+Each script writes its CSV and chart into `aqi-forecast/outputs/`. Step 2 only reads Step 1's Hyderabad file, to check the city average still matches. It does not change that file.
+
+Seven names on the city list are in `stations.csv` but have no daily rows in this historical file, so they are not in `india_cities_daily.csv`: Gandhinagar, Pune, Nagpur, Vijayawada, Agra, Varanasi, and Kanpur. The script prints that when it runs.
 
 ## Data
 
