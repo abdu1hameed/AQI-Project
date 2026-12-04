@@ -1,0 +1,630 @@
+(function () {
+  const ARCHIVE_START = "2015-01-01";
+  let archiveEnd = "2020-07-01";
+  let modelStart = "2022-08-04";
+
+  const state = {
+    locations: [],
+    history: null,
+    mode: "live",
+    date: "2019-01-15",
+    readings: new Map(),
+    selected: "Hyderabad",
+    sortKey: "aqi",
+    sortDir: "desc",
+    token: 0,
+    sourceLine: "",
+    indiaMap: null,
+    hydMap: null,
+    indiaMarkers: new Map(),
+    hydMarkers: new Map(),
+  };
+
+  const $ = (id) => document.getElementById(id);
+
+  function placeKey(place) {
+    return place.place_type === "hyderabad_station" ? place.station_id : place.place_name;
+  }
+
+  function shortName(place) {
+    if (place.place_type === "city") return place.place_name;
+    return place.place_name.split(",")[0];
+  }
+
+  function esc(value) {
+    return String(value ?? "").replace(/[&<>"']/g, (ch) => ({
+      "&": "&amp;",
+      "<": "&lt;",
+      ">": "&gt;",
+      '"': "&quot;",
+      "'": "&#39;",
+    }[ch]));
+  }
+
+  function istParts(date = new Date()) {
+    const fmt = new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Asia/Kolkata",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+      hourCycle: "h23",
+    });
+    return Object.fromEntries(fmt.formatToParts(date).map((part) => [part.type, part.value]));
+  }
+
+  function yesterdayIso() {
+    const parts = istParts();
+    const utc = Date.UTC(Number(parts.year), Number(parts.month) - 1, Number(parts.day));
+    return new Date(utc - 86400000).toISOString().slice(0, 10);
+  }
+
+  function prettyDate(iso) {
+    const [year, month, day] = iso.split("-").map(Number);
+    return new Date(Date.UTC(year, month - 1, day)).toLocaleDateString("en-GB", {
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+      timeZone: "UTC",
+    });
+  }
+
+  function prettyTime(isoStamp) {
+    if (!isoStamp) return "";
+    const parts = istParts(new Date(isoStamp));
+    return `${prettyDate(`${parts.year}-${parts.month}-${parts.day}`)}, ${parts.hour}:${parts.minute} IST`;
+  }
+
+  function formatAqi(value) {
+    if (value == null || Number.isNaN(value)) return "—";
+    if (Number.isInteger(value)) return String(value);
+    const rounded = Math.round(value * 10) / 10;
+    return Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(1);
+  }
+
+  function classifyDate(iso) {
+    if (!iso || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) return "invalid";
+    if (iso < ARCHIVE_START || iso > yesterdayIso()) return "range";
+    if (iso <= archiveEnd) return "archive";
+    if (iso >= modelStart) return "model";
+    return "gap";
+  }
+
+  function readingOf(place) {
+    return state.readings.get(placeKey(place)) || null;
+  }
+
+  function setBanner(text) {
+    const banner = $("banner");
+    if (!text) {
+      banner.hidden = true;
+      banner.textContent = "";
+      return;
+    }
+    banner.hidden = false;
+    banner.textContent = text;
+  }
+
+  function setStatus(text) {
+    $("status").textContent = text;
+  }
+
+  function paintDot(el, category) {
+    const style = AQI.bandStyle(category);
+    el.style.setProperty("--dot", style.color);
+    el.style.background = category ? style.color : "#ece6da";
+    el.style.color = category ? style.ink : "var(--ink)";
+  }
+
+  function markerStyle(category) {
+    const style = AQI.bandStyle(category);
+    const empty = !category;
+    return {
+      radius: empty ? 7 : 9,
+      color: "#fffdf8",
+      weight: 2,
+      fillColor: style.color,
+      fillOpacity: empty ? 0.88 : 0.95,
+    };
+  }
+
+  function popupHtml(place, reading) {
+    const title = esc(shortName(place));
+    const id = place.station_id ? `<p class="popup-id">${esc(place.station_id)}</p>` : "";
+    if (!reading || reading.aqi == null) {
+      const why = reading && reading.note ? esc(reading.note) : "No reading for this date.";
+      return `<strong>${title}</strong>${id}<p>${why}</p>`;
+    }
+    return `<strong>${title}</strong>${id}
+      <p class="popup-aqi">${esc(formatAqi(reading.aqi))} · ${esc(reading.category)}</p>
+      <p>Dominant: ${esc(reading.dominant || "—")}</p>
+      <p>${esc(reading.when || "")}</p>
+      <p>${esc(reading.source || "")}</p>`;
+  }
+
+  function ensureMaps() {
+    if (typeof L === "undefined") throw new Error("The map library did not load.");
+    const tiles = () => L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      attribution: "&copy; OpenStreetMap",
+      maxZoom: 16,
+    });
+    state.indiaMap = L.map("map", { scrollWheelZoom: true }).setView([22.8, 79.5], 5);
+    tiles().addTo(state.indiaMap);
+    state.hydMap = L.map("hyd-map", { scrollWheelZoom: true });
+    tiles().addTo(state.hydMap);
+
+    const bounds = [];
+    const hydBounds = [];
+    state.locations.forEach((place) => {
+      const key = placeKey(place);
+      const latlng = [place.latitude, place.longitude];
+      bounds.push(latlng);
+      const marker = L.circleMarker(latlng, markerStyle(null))
+        .addTo(state.indiaMap)
+        .bindPopup("")
+        .on("click", () => select(key, false));
+      state.indiaMarkers.set(key, marker);
+      if (place.place_type === "hyderabad_station") {
+        hydBounds.push(latlng);
+        const hydMarker = L.circleMarker(latlng, markerStyle(null))
+          .addTo(state.hydMap)
+          .bindPopup("")
+          .on("click", () => select(key, false));
+        state.hydMarkers.set(key, hydMarker);
+      }
+    });
+    state.indiaMap.fitBounds(bounds, { padding: [28, 28] });
+    state.hydMap.fitBounds(hydBounds, { padding: [48, 48] });
+    setTimeout(() => {
+      state.indiaMap.invalidateSize();
+      state.hydMap.invalidateSize();
+    }, 60);
+  }
+
+  function updateMarkers() {
+    state.locations.forEach((place) => {
+      const key = placeKey(place);
+      const reading = readingOf(place);
+      const category = reading && reading.aqi != null ? reading.category : null;
+      const style = markerStyle(category);
+      const html = popupHtml(place, reading);
+      const india = state.indiaMarkers.get(key);
+      india.setStyle(style);
+      india.setPopupContent(html);
+      const hyd = state.hydMarkers.get(key);
+      if (hyd) {
+        hyd.setStyle({ ...style, radius: category ? 12 : 8 });
+        hyd.setPopupContent(html);
+      }
+    });
+  }
+
+  function renderLegend() {
+    const counts = new Map(AQI.BANDS.map((band) => [band.name, 0]));
+    let empty = 0;
+    state.locations.forEach((place) => {
+      const reading = readingOf(place);
+      if (reading && reading.category && reading.aqi != null && counts.has(reading.category)) {
+        counts.set(reading.category, counts.get(reading.category) + 1);
+      } else empty += 1;
+    });
+    const rows = AQI.BANDS.map((band) => `
+      <li>
+        <span class="swatch" style="background:${band.color}"></span>
+        <span>${band.name} <span class="range">${band.range}</span></span>
+        <span class="count">${counts.get(band.name)}</span>
+      </li>`).join("");
+    const missing = empty
+      ? `<li><span class="swatch" style="background:${AQI.EMPTY.color}"></span><span>No reading</span><span class="count">${empty}</span></li>`
+      : "";
+    $("legend").innerHTML = rows + missing;
+  }
+
+  function renderSelected() {
+    const place = state.locations.find((item) => placeKey(item) === state.selected) || state.locations.find((item) => item.place_name === "Hyderabad");
+    if (!place) return;
+    const reading = readingOf(place);
+    $("sel-kicker").textContent = place.station_id ? `${place.station_id} · ${shortName(place)}` : place.place_name;
+    const figure = $("sel-aqi");
+    figure.classList.add("dim");
+    const value = reading && reading.aqi != null ? formatAqi(reading.aqi) : "—";
+    const category = reading && reading.category ? reading.category : (state.loading ? "Loading" : "No reading");
+    window.requestAnimationFrame(() => {
+      figure.textContent = value;
+      figure.classList.remove("dim");
+    });
+    const pill = $("sel-pill");
+    pill.textContent = category;
+    paintDot(pill, reading && reading.aqi != null ? reading.category : null);
+    const bits = [];
+    if (reading && reading.dominant) bits.push(`Dominant pollutant: ${reading.dominant}`);
+    if (reading && reading.when) bits.push(reading.when);
+    if (reading && reading.note && reading.aqi == null) bits.push(reading.note);
+    $("sel-meta").textContent = bits.join("\n");
+  }
+
+  function renderStations() {
+    const stations = state.locations.filter((place) => place.place_type === "hyderabad_station");
+    const list = stations.map((place) => {
+      const reading = readingOf(place);
+      const style = AQI.bandStyle(reading && reading.category);
+      const current = placeKey(place) === state.selected ? "true" : "false";
+      return `<li><button type="button" data-key="${esc(placeKey(place))}" aria-current="${current}">
+        <span class="swatch" style="background:${style.color}"></span>
+        <span><span class="sid">${esc(place.station_id)}</span> ${esc(shortName(place))}</span>
+        <strong>${esc(reading && reading.aqi != null ? formatAqi(reading.aqi) : "—")}</strong>
+      </button></li>`;
+    }).join("");
+    $("station-list").innerHTML = list;
+
+    const city = state.locations.find((place) => place.place_name === "Hyderabad" && place.place_type === "city");
+    const cityReading = city ? readingOf(city) : null;
+    const cityStyle = AQI.bandStyle(cityReading && cityReading.category);
+    $("hyd-city").innerHTML = `
+      <p class="hyd-aqi" style="color:${cityReading && cityReading.aqi != null ? "#f6f1e7" : "#b7ad9f"}">${esc(cityReading && cityReading.aqi != null ? formatAqi(cityReading.aqi) : "—")}</p>
+      <p class="pill" style="--dot:${cityStyle.color};background:${cityReading && cityReading.aqi != null ? cityStyle.color : "#2a2622"};color:${cityReading && cityReading.aqi != null ? cityStyle.ink : "#f6f1e7"}">${esc(cityReading && cityReading.category ? cityReading.category : "No reading")}</p>`;
+
+    $("hyd-grid").innerHTML = stations.map((place) => {
+      const reading = readingOf(place);
+      const style = AQI.bandStyle(reading && reading.category);
+      return `<button type="button" class="station-card" data-key="${esc(placeKey(place))}" style="--edge:${style.color}">
+        <span class="sid">${esc(place.station_id)}</span>
+        <span class="nm">${esc(shortName(place))}</span>
+        <span class="num">${esc(reading && reading.aqi != null ? formatAqi(reading.aqi) : "—")}</span>
+        <span class="cat">${esc(reading && reading.category ? reading.category : "No reading")}</span>
+      </button>`;
+    }).join("");
+
+    const withValues = stations.filter((place) => readingOf(place) && readingOf(place).aqi != null);
+    if (withValues.length === 6) {
+      $("hyd-lede").textContent = "Six monitoring stations, each at its published coordinate.";
+    } else if (withValues.length === 0) {
+      $("hyd-lede").textContent = "Six monitoring stations. None of them has a reading for this view.";
+    } else {
+      $("hyd-lede").textContent = `Six monitoring stations. ${withValues.length} have a reading in this view.`;
+    }
+  }
+
+  function sortedPlaces() {
+    const list = state.locations.slice();
+    const dir = state.sortDir === "asc" ? 1 : -1;
+    list.sort((a, b) => {
+      const ra = readingOf(a);
+      const rb = readingOf(b);
+      let av;
+      let bv;
+      if (state.sortKey === "name") {
+        av = `${a.station_id} ${shortName(a)}`.trim().toLowerCase();
+        bv = `${b.station_id} ${shortName(b)}`.trim().toLowerCase();
+      } else if (state.sortKey === "aqi") {
+        av = ra && ra.aqi != null ? ra.aqi : null;
+        bv = rb && rb.aqi != null ? rb.aqi : null;
+        if (av == null && bv == null) return 0;
+        if (av == null) return 1;
+        if (bv == null) return -1;
+        return (av - bv) * dir;
+      } else if (state.sortKey === "category") {
+        av = (ra && ra.category) || "";
+        bv = (rb && rb.category) || "";
+      } else {
+        av = (ra && ra.dominant) || "";
+        bv = (rb && rb.dominant) || "";
+      }
+      if (av < bv) return -1 * dir;
+      if (av > bv) return 1 * dir;
+      return 0;
+    });
+    return list;
+  }
+
+  function renderTable() {
+    const places = sortedPlaces();
+    const known = places.filter((place) => readingOf(place) && readingOf(place).aqi != null).length;
+    $("table-count").textContent = `${known} of ${places.length} with a reading`;
+    $("rows").innerHTML = places.map((place) => {
+      const reading = readingOf(place);
+      const category = reading && reading.category && reading.aqi != null ? reading.category : "";
+      const style = AQI.bandStyle(category);
+      const label = place.station_id ? `${place.station_id} ${shortName(place)}` : place.place_name;
+      const selected = placeKey(place) === state.selected ? "true" : "false";
+      return `<tr data-key="${esc(placeKey(place))}" aria-selected="${selected}">
+        <th scope="row">${esc(label)}</th>
+        <td class="num">${esc(reading && reading.aqi != null ? formatAqi(reading.aqi) : "—")}</td>
+        <td>${category ? `<span class="tag" style="--dot:${style.color}"><i></i>${esc(category)}</span>` : "—"}</td>
+        <td>${esc(reading && reading.dominant ? reading.dominant : "—")}</td>
+      </tr>`;
+    }).join("");
+    document.querySelectorAll("th button[data-sort]").forEach((button) => {
+      const key = button.dataset.sort;
+      button.setAttribute("aria-sort", key === state.sortKey ? (state.sortDir === "asc" ? "ascending" : "descending") : "none");
+    });
+  }
+
+  function render() {
+    updateMarkers();
+    renderLegend();
+    renderSelected();
+    renderStations();
+    renderTable();
+    $("source-note").textContent = state.sourceLine;
+  }
+
+  function select(key, fly = true) {
+    state.selected = key;
+    renderSelected();
+    renderStations();
+    renderTable();
+    const place = state.locations.find((item) => placeKey(item) === key);
+    if (!place || !fly) return;
+    const marker = state.indiaMarkers.get(key);
+    if (marker) {
+      state.indiaMap.flyTo(marker.getLatLng(), Math.max(state.indiaMap.getZoom(), place.place_type === "city" ? 7 : 11), { duration: 0.6 });
+      marker.openPopup();
+    }
+    const hyd = state.hydMarkers.get(key);
+    if (hyd) {
+      state.hydMap.flyTo(hyd.getLatLng(), 12, { duration: 0.6 });
+      hyd.openPopup();
+    }
+  }
+
+  function applyBlank(note) {
+    state.readings = new Map();
+    state.locations.forEach((place) => {
+      state.readings.set(placeKey(place), { aqi: null, category: null, dominant: null, note, when: "", source: "" });
+    });
+  }
+
+  function archiveReading(place, iso) {
+    if (!state.history) return null;
+    const key = placeKey(place);
+    const bucket = state.history.places[key];
+    if (!bucket) return null;
+    const packed = bucket[iso.replaceAll("-", "")];
+    if (!packed) return null;
+    return {
+      aqi: packed[0],
+      category: packed[1],
+      dominant: packed[2],
+      when: prettyDate(iso),
+      source: "Station archive, daily value",
+      note: "",
+    };
+  }
+
+  async function fetchModel(url) {
+    const response = await fetch(url);
+    if (!response.ok) throw new Error(`Air-quality feed returned ${response.status}`);
+    const payload = await response.json();
+    return Array.isArray(payload) ? payload : [payload];
+  }
+
+  function modelQuery(extra) {
+    const params = new URLSearchParams({
+      latitude: state.locations.map((place) => place.latitude).join(","),
+      longitude: state.locations.map((place) => place.longitude).join(","),
+      hourly: "pm2_5,pm10,carbon_monoxide,nitrogen_dioxide,sulphur_dioxide,ozone",
+      timezone: "Asia/Kolkata",
+      domains: "cams_global",
+      ...extra,
+    });
+    return `https://air-quality-api.open-meteo.com/v1/air-quality?${params}`;
+  }
+
+  function endFrom(payload, predicate) {
+    let end = null;
+    payload.hourly.time.forEach((stamp) => {
+      const ms = Date.parse(`${stamp}+05:30`);
+      if (predicate(ms, stamp) && (end == null || ms > end)) end = ms;
+    });
+    return end;
+  }
+
+  async function loadLive() {
+    const token = ++state.token;
+    state.loading = true;
+    setBanner("");
+    setStatus("Fetching the current model estimate…");
+    applyBlank("Loading");
+    render();
+    try {
+      const payloads = await fetchModel(modelQuery({ past_hours: "48", forecast_hours: "1" }));
+      if (token !== state.token) return;
+      if (payloads.length !== state.locations.length) throw new Error("The feed returned an unexpected number of places.");
+      state.locations.forEach((place, index) => {
+        const payload = payloads[index];
+        const end = endFrom(payload, (ms) => ms <= Date.now());
+        if (end == null) {
+          state.readings.set(placeKey(place), { aqi: null, category: null, dominant: null, note: "No current hour in the feed.", when: "", source: "" });
+          return;
+        }
+        const scored = AQI.scorePayload(payload, end);
+        state.readings.set(placeKey(place), {
+          aqi: scored.aqi,
+          category: scored.category,
+          dominant: scored.dominant,
+          when: prettyTime(new Date(end).toISOString()),
+          source: "CAMS model estimate, about 45 km. Not a CPCB station.",
+          note: scored.note,
+        });
+      });
+      state.sourceLine = "Current figures are a CAMS model estimate on a grid of about 45 km, not a CPCB station reading.";
+      setStatus("Current air, from the CAMS model.");
+    } catch (error) {
+      if (token !== state.token) return;
+      applyBlank("The air-quality feed did not respond.");
+      setBanner(`${error.message} Check the connection and use Refresh.`);
+      setStatus("Could not load the current estimate.");
+      state.sourceLine = "";
+    } finally {
+      if (token === state.token) {
+        state.loading = false;
+        render();
+      }
+    }
+  }
+
+  async function ensureHistory() {
+    if (state.history) return;
+    setStatus("Opening the station archive…");
+    const response = await fetch("data/history.json");
+    if (!response.ok) throw new Error("The station archive did not load.");
+    state.history = await response.json();
+    archiveEnd = state.history.archiveEnd || archiveEnd;
+    modelStart = state.history.modelStart || modelStart;
+  }
+
+  async function loadPast(iso) {
+    const token = ++state.token;
+    state.loading = true;
+    setBanner("");
+    const kind = classifyDate(iso);
+    const input = $("day");
+    input.value = iso;
+    input.setAttribute("aria-invalid", kind === "range" || kind === "invalid" ? "true" : "false");
+
+    if (kind === "range" || kind === "invalid") {
+      applyBlank("Choose a date from 1 January 2015 through yesterday.");
+      setBanner("That date is outside the record. Choose a day from 1 January 2015 through yesterday.");
+      setStatus("Outside the available dates.");
+      state.sourceLine = "The station archive starts on 1 January 2015. Yesterday is the latest past day.";
+      state.loading = false;
+      render();
+      return;
+    }
+    if (kind === "gap") {
+      applyBlank("No source covers this day.");
+      setBanner("No source covers this day. The station archive ends on 1 July 2020, and the CAMS archive begins on 4 August 2022.");
+      setStatus(prettyDate(iso));
+      state.sourceLine = "There is no record between 2 July 2020 and 3 August 2022.";
+      state.loading = false;
+      render();
+      return;
+    }
+
+    applyBlank("Loading");
+    render();
+    try {
+      if (kind === "archive") {
+        await ensureHistory();
+        if (token !== state.token) return;
+        state.locations.forEach((place) => {
+          const found = archiveReading(place, iso);
+          state.readings.set(placeKey(place), found || {
+            aqi: null,
+            category: null,
+            dominant: null,
+            note: "No reading for this date.",
+            when: prettyDate(iso),
+            source: "Station archive",
+          });
+        });
+        const known = [...state.readings.values()].filter((item) => item.aqi != null).length;
+        setStatus(`${prettyDate(iso)} · station archive`);
+        state.sourceLine = known
+          ? "Archive values are the project’s daily AQI. Empty days were left empty on purpose."
+          : "The archive has this calendar day, but not a reading for these places.";
+        setBanner("");
+      } else {
+        setStatus(`Fetching the CAMS archive for ${prettyDate(iso)}…`);
+        const payloads = await fetchModel(modelQuery({ start_date: iso, end_date: iso }));
+        if (token !== state.token) return;
+        if (payloads.length !== state.locations.length) throw new Error("The feed returned an unexpected number of places.");
+        state.locations.forEach((place, index) => {
+          const payload = payloads[index];
+          const end = endFrom(payload, (ms) => {
+            const parts = istParts(new Date(ms));
+            return `${parts.year}-${parts.month}-${parts.day}` === iso;
+          });
+          if (end == null) {
+            state.readings.set(placeKey(place), { aqi: null, category: null, dominant: null, note: "No model hour on this date.", when: prettyDate(iso), source: "" });
+            return;
+          }
+          const scored = AQI.scorePayload(payload, end);
+          state.readings.set(placeKey(place), {
+            aqi: scored.aqi,
+            category: scored.category,
+            dominant: scored.dominant,
+            when: prettyDate(iso),
+            source: "CAMS model archive, about 45 km. Not a CPCB station.",
+            note: scored.note,
+          });
+        });
+        setStatus(`${prettyDate(iso)} · CAMS model archive`);
+        state.sourceLine = "This day is outside the station archive. The figure is a CAMS model estimate, not a CPCB station reading.";
+        setBanner("");
+      }
+    } catch (error) {
+      if (token !== state.token) return;
+      applyBlank("Could not load this date.");
+      setBanner(error.message);
+      setStatus("Could not load this date.");
+      state.sourceLine = "";
+    } finally {
+      if (token === state.token) {
+        state.loading = false;
+        render();
+      }
+    }
+  }
+
+  function setMode(mode) {
+    state.mode = mode;
+    $("mode-now").setAttribute("aria-checked", mode === "live" ? "true" : "false");
+    $("mode-past").setAttribute("aria-checked", mode === "past" ? "true" : "false");
+    $("when").classList.toggle("open", mode === "past");
+    $("day").disabled = mode !== "past";
+    $("refresh").hidden = mode !== "live";
+    if (mode === "live") loadLive();
+    else loadPast($("day").value || state.date);
+  }
+
+  function bind() {
+    $("mode-now").addEventListener("click", () => setMode("live"));
+    $("mode-past").addEventListener("click", () => setMode("past"));
+    $("refresh").addEventListener("click", () => { if (state.mode === "live") loadLive(); });
+    $("day").addEventListener("change", (event) => {
+      state.date = event.target.value;
+      if (state.mode === "past") loadPast(event.target.value);
+    });
+    window.addEventListener("resize", () => {
+      if (state.indiaMap) state.indiaMap.invalidateSize();
+      if (state.hydMap) state.hydMap.invalidateSize();
+    });
+    document.body.addEventListener("click", (event) => {
+      const keyHolder = event.target.closest("[data-key]");
+      if (keyHolder && keyHolder.dataset.key) select(keyHolder.dataset.key, true);
+      const sort = event.target.closest("button[data-sort]");
+      if (sort) {
+        const key = sort.dataset.sort;
+        if (state.sortKey === key) state.sortDir = state.sortDir === "asc" ? "desc" : "asc";
+        else {
+          state.sortKey = key;
+          state.sortDir = key === "name" ? "asc" : "desc";
+        }
+        renderTable();
+      }
+    });
+  }
+
+  async function start() {
+    try {
+      const response = await fetch("data/locations.json");
+      if (!response.ok) throw new Error("The map locations did not load.");
+      state.locations = await response.json();
+      const max = yesterdayIso();
+      const input = $("day");
+      input.max = max;
+      input.min = ARCHIVE_START;
+      ensureMaps();
+      bind();
+      setMode("live");
+    } catch (error) {
+      setBanner(error.message);
+      setStatus("The page could not start.");
+    }
+  }
+
+  start();
+})();

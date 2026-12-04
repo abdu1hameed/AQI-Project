@@ -1,6 +1,6 @@
 # AQI Project
 
-Air quality for India, focused on Hyderabad. This repository holds historical daily AQI for 21 cities and for Hyderabad's six monitoring stations, Indian AQI categories, and a live current-AQI snapshot. It is heading toward a website that shows the current AQI and the AQI on a past date.
+Air quality for India, focused on Hyderabad. This repository holds historical daily AQI for 21 cities and for Hyderabad's six monitoring stations, Indian AQI categories, a live snapshot, and a website that shows the current AQI and the AQI on a past date.
 
 AQI is the Air Quality Index: one number for how polluted the air was. A lower number is cleaner air.
 
@@ -12,6 +12,7 @@ AQI is the Air Quality Index: one number for how polluted the air was. A lower n
 - Cleaned copies of the city and station tables. A gap of 1, 2, or 3 days is filled only when both neighbouring days have a reading. Longer gaps stay empty, including Mumbai's long stretch, so a date can still be reported as no reading. Each day with an AQI value gets a category. Values above 400, including those above 1000, are Severe.
 - A live snapshot: one indicative Indian AQI for each of the 21 cities and each Hyderabad station.
 - Map locations for those cities and for Hyderabad's six stations, in `data/map_locations.csv`.
+- A static website in `website/` with a map of the 21 cities, a Hyderabad station close-up, and a switch between current air and a past date.
 
 ## AQI categories
 
@@ -42,7 +43,21 @@ Map locations are in `aqi-forecast/data/map_locations.csv`. City centers come fr
 
 Set `DATA_GOV_IN_API_KEY` to also try the official data.gov.in feed. The key is not printed, and the snapshot file stays the Open-Meteo estimate.
 
-## How to run
+## Website
+
+`website/` is the map. It is a static page, so it can be published later without a server. Current air is fetched in the browser from Open-Meteo and converted with the same CPCB breakpoints as `fetch_live_aqi.py`. A past date uses the cleaned station archive from 1 January 2015 through 1 July 2020, or the CAMS model archive from 4 August 2022 through yesterday. The gap between those ranges has no record, and the page says so. Pins come from `aqi-forecast/data/map_locations.csv` via `website/data/locations.json`.
+
+From the repository root:
+
+```bash
+python -m http.server 8000 -d website
+```
+
+Then open http://localhost:8000.
+
+`python aqi-forecast/build_website_data.py` rewrites the JSON after the archive tables change.
+
+## Data scripts
 
 From the repository root:
 
@@ -59,7 +74,12 @@ Output goes to `aqi-forecast/outputs/`. `fetch_live_aqi.py` needs a network conn
 ## Project structure
 
 ```
+website/
+  index.html                    map, past-date view, Hyderabad close-up
+  data/locations.json           pins generated from map_locations.csv
+  data/history.json             daily archive used by the past-date view
 aqi-forecast/
+  build_website_data.py         refreshes website/data from the archive
   prepare_hyderabad_daily.py    Hyderabad city-average series and chart
   prepare_india_cities.py       21 cities, plus Hyderabad's six stations
   clean_aqi_categories.py       short-gap fill and AQI categories

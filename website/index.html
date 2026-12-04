@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Air quality in India</title>
+  <meta name="description" content="Current and past air quality for 21 Indian cities and six Hyderabad monitoring stations.">
+  <meta name="theme-color" content="#efe8dc">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231e7a4d'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,560;9..144,650&family=Outfit:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip" href="#map">Skip to the map</a>
+  <header class="top">
+    <div class="brand">
+      <p class="eyebrow">India</p>
+      <h1>Air quality</h1>
+    </div>
+    <div class="controls">
+      <div class="switch" role="radiogroup" aria-label="Which day to show">
+        <button type="button" id="mode-now" role="radio" aria-checked="true">Current</button>
+        <button type="button" id="mode-past" role="radio" aria-checked="false">A past date</button>
+      </div>
+      <div class="when" id="when">
+        <div>
+          <label class="date-label" for="day">Date</label>
+          <input id="day" type="date" min="2015-01-01" value="2019-01-15" disabled>
+        </div>
+      </div>
+      <button type="button" class="refresh" id="refresh">Refresh</button>
+    </div>
+  </header>
+
+  <p class="banner" id="banner" role="status" hidden></p>
+
+  <main>
+    <section class="stage">
+      <div class="map-frame">
+        <div id="map" role="region" aria-label="Map of Indian cities"></div>
+      </div>
+      <aside class="panel" aria-label="Selected place and legend">
+        <p class="status" id="status" aria-live="polite">Loading places</p>
+        <article class="selected" id="selected" aria-live="polite">
+          <p class="kicker" id="sel-kicker">Hyderabad</p>
+          <p class="figure" id="sel-aqi">—</p>
+          <p class="pill" id="sel-pill">Waiting</p>
+          <p class="meta" id="sel-meta"></p>
+        </article>
+        <h2 class="panel-title">Bands</h2>
+        <ul class="legend" id="legend"></ul>
+        <h2 class="panel-title">Hyderabad stations</h2>
+        <ul class="station-list" id="station-list"></ul>
+        <p class="note" id="source-note"></p>
+      </aside>
+    </section>
+
+    <section class="hyderabad" aria-labelledby="hyd-heading">
+      <div class="hyd-copy">
+        <p class="eyebrow light">Close-up</p>
+        <h2 id="hyd-heading">Hyderabad</h2>
+        <p class="lede" id="hyd-lede">Six monitoring stations, shown at their published coordinates.</p>
+        <div class="hyd-city" id="hyd-city"></div>
+        <div class="hyd-grid" id="hyd-grid"></div>
+      </div>
+      <div class="map-frame hyd-frame">
+        <div id="hyd-map" role="region" aria-label="Hyderabad stations"></div>
+      </div>
+    </section>
+
+    <section class="sheet" aria-labelledby="table-heading">
+      <div class="sheet-head">
+        <h2 id="table-heading">Places</h2>
+        <p id="table-count"></p>
+      </div>
+      <div class="table-scroll">
+        <table>
+          <caption class="sr">Air quality by place. Choose a column to sort.</caption>
+          <thead>
+            <tr>
+              <th scope="col"><button type="button" data-sort="name">Place</button></th>
+              <th scope="col"><button type="button" data-sort="aqi">AQI</button></th>
+              <th scope="col"><button type="button" data-sort="category">Category</button></th>
+              <th scope="col"><button type="button" data-sort="dominant">Dominant pollutant</button></th>
+            </tr>
+          </thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <details>
+      <summary>How the numbers are made</summary>
+      <div class="method">
+        <p>Current values, and any day from 4 August 2022 onward, come from the Open-Meteo air-quality API. That feed is the CAMS global model on a grid of about 45 km. It is not a reading from a CPCB station. Stations that fall in one grid cell share an estimate.</p>
+        <p>PM2.5, PM10, NO2, and SO2 are averaged over 24 hours. CO and O3 are averaged over 8 hours. CO from the model is in µg/m³ and is divided by 1000 so it can be read on the CPCB scale, which uses mg/m³. Each pollutant is turned into a sub-index on the CPCB breakpoints. The AQI is the worst of those sub-indices, rounded half up, and only if at least three pollutants are present, including PM2.5 or PM10.</p>
+        <p>Days from 1 January 2015 through 1 July 2020 use the cleaned station archive in this project: the published daily AQI and its category. The dominant pollutant on those days is calculated from that day’s concentrations with the same breakpoints. CO in the archive is already in mg/m³. There is no record between 2 July 2020 and 3 August 2022.</p>
+        <p>Categories follow the Indian bands: 0–50 Good, 51–100 Satisfactory, 101–200 Moderate, 201–300 Poor, 301–400 Very Poor, and anything above 400 Severe.</p>
+      </div>
+    </details>
+    <p class="colophon">Map tiles © OpenStreetMap contributors. Locations from the project’s map file.</p>
+  </footer>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="aqi.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
