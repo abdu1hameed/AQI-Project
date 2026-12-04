@@ -66,10 +66,20 @@ def pack_series(frame: pd.DataFrame, live) -> dict:
         category = row["AQI_Category"]
         if category is None or pd.isna(category):
             continue
+        def conc(column):
+            value = none_if_nan(row[column])
+            return None if value is None else round(value, 2)
+
         days[row["Date"].strftime("%Y%m%d")] = [
             aqi,
             str(category),
             dominant_pollutant(live, row),
+            conc("PM2.5"),
+            conc("PM10"),
+            conc("NO2"),
+            conc("SO2"),
+            conc("CO"),
+            conc("O3"),
         ]
     return days
 

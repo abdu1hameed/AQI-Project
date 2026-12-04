@@ -9,15 +9,17 @@
   const O3 = [[0, 0], [50, 50], [100, 100], [168, 200], [208, 300], [748, 400]];
 
   const BANDS = [
-    { name: "Good", range: "0–50", color: "#1e7a4d", ink: "#f4fff8" },
-    { name: "Satisfactory", range: "51–100", color: "#6d8f1e", ink: "#142006" },
-    { name: "Moderate", range: "101–200", color: "#e0b000", ink: "#2a2208" },
-    { name: "Poor", range: "201–300", color: "#e06a2c", ink: "#fff8f4" },
-    { name: "Very Poor", range: "301–400", color: "#c4384a", ink: "#fff5f6" },
-    { name: "Severe", range: "above 400", color: "#6d2142", ink: "#fff5f8" },
+    { name: "Good", range: "0–50", color: "#5c9a78", ink: "#102018" },
+    { name: "Satisfactory", range: "51–100", color: "#8aa35a", ink: "#161c10" },
+    { name: "Moderate", range: "101–200", color: "#c4a15a", ink: "#1c160c" },
+    { name: "Poor", range: "201–300", color: "#c4845a", ink: "#1c120c" },
+    { name: "Very Poor", range: "301–400", color: "#b85c66", ink: "#f6eeee" },
+    { name: "Severe", range: "above 400", color: "#8d5a6c", ink: "#f6eef1" },
   ];
 
-  const EMPTY = { name: "No reading", range: "", color: "#8a847c", ink: "#2c2924" };
+  const EMPTY = { name: "No reading", range: "", color: "#6e6a64", ink: "#e6e4df" };
+
+  const KNOTS = { "PM2.5": PM25, PM10, NO2, SO2, CO, O3 };
 
   function subIndex(concentration, knots) {
     if (concentration == null || Number.isNaN(concentration) || concentration < 0) return null;
@@ -68,7 +70,13 @@
     const worst = Math.max(...available.map(([, value]) => value));
     const dominant = available.filter(([, value]) => value === worst).map(([name]) => name).join(" and ");
     const aqi = roundHalfUp(worst);
-    return { aqi, category: categoryFor(aqi), dominant, note: "" };
+    return {
+      aqi,
+      category: categoryFor(aqi),
+      dominant,
+      note: "",
+      parts: pairs.map(([name, sub]) => ({ name, sub })),
+    };
   }
 
   function windowMean(times, values, endMs, hours, minimum) {
@@ -98,7 +106,15 @@
       co_mg: coUg == null ? null : coUg / 1000,
       o3,
     });
-    return { ...scored, time: new Date(endMs).toISOString() };
+    const pollutants = [
+      { name: "PM2.5", value: pm25, unit: "µg/m³" },
+      { name: "PM10", value: pm10, unit: "µg/m³" },
+      { name: "NO2", value: no2, unit: "µg/m³" },
+      { name: "SO2", value: so2, unit: "µg/m³" },
+      { name: "CO", value: coUg == null ? null : coUg / 1000, unit: "mg/m³" },
+      { name: "O3", value: o3, unit: "µg/m³" },
+    ].map((row) => ({ ...row, sub: subIndex(row.value, KNOTS[row.name]) }));
+    return { ...scored, pollutants, time: new Date(endMs).toISOString() };
   }
 
   const api = {
@@ -106,6 +122,7 @@
     BANDS,
     EMPTY,
     subIndex,
+    KNOTS,
     categoryFor,
     bandStyle,
     indicative,

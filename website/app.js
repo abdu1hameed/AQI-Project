@@ -113,8 +113,8 @@
   function paintDot(el, category) {
     const style = AQI.bandStyle(category);
     el.style.setProperty("--dot", style.color);
-    el.style.background = category ? style.color : "#ece6da";
-    el.style.color = category ? style.ink : "var(--ink)";
+    el.style.background = category ? style.color : "transparent";
+    el.style.color = category ? style.ink : "var(--text)";
   }
 
   function markerStyle(category) {
@@ -122,8 +122,8 @@
     const empty = !category;
     return {
       radius: empty ? 7 : 9,
-      color: "#fffdf8",
-      weight: 2,
+      color: "#121417",
+      weight: 1.5,
       fillColor: style.color,
       fillOpacity: empty ? 0.88 : 0.95,
     };
@@ -145,10 +145,17 @@
 
   function ensureMaps() {
     if (typeof L === "undefined") throw new Error("The map library did not load.");
-    const tiles = () => L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-      attribution: "&copy; OpenStreetMap",
-      maxZoom: 16,
-    });
+    const tiles = () => {
+      const base = "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_";
+      const opts = { maxZoom: 16 };
+      return L.layerGroup([
+        L.tileLayer(base + "Base/MapServer/tile/{z}/{y}/{x}", {
+          ...opts,
+          attribution: "&copy; Esri, TomTom, Garmin, FAO, NOAA, USGS, OpenStreetMap",
+        }),
+        L.tileLayer(base + "Reference/MapServer/tile/{z}/{y}/{x}", opts),
+      ]);
+    };
     state.indiaMap = L.map("map", { scrollWheelZoom: true }).setView([22.8, 79.5], 5);
     tiles().addTo(state.indiaMap);
     state.hydMap = L.map("hyd-map", { scrollWheelZoom: true });
@@ -238,41 +245,43 @@
     pill.textContent = category;
     paintDot(pill, reading && reading.aqi != null ? reading.category : null);
     const bits = [];
-    if (reading && reading.dominant) bits.push(`Dominant pollutant: ${reading.dominant}`);
+    if (reading && reading.dominant) bits.push(reading.dominant);
     if (reading && reading.when) bits.push(reading.when);
     if (reading && reading.note && reading.aqi == null) bits.push(reading.note);
     $("sel-meta").textContent = bits.join("\n");
+    renderBreakdown(reading);
+  }
+
+  function renderBreakdown(reading) {
+    const box = $("breakdown");
+    const rows = reading && reading.pollutants ? reading.pollutants.filter((row) => row.value != null && row.sub != null) : [];
+    if (!rows.length) {
+      box.innerHTML = "";
+      return;
+    }
+    const peak = Math.max(...rows.map((row) => row.sub));
+    box.innerHTML = rows.map((row) => {
+      const width = peak > 0 ? Math.max(4, Math.round((row.sub / peak) * 100)) : 0;
+      const style = AQI.bandStyle(AQI.categoryFor(row.sub));
+      const digits = row.unit === "mg/m³" ? 2 : 1;
+      return `<div class="pol">
+        <span class="pol-name">${esc(row.name)}</span>
+        <span class="pol-track"><span style="width:${width}%;background:${style.color}"></span></span>
+        <span class="pol-val">${row.value.toFixed(digits)} ${esc(row.unit)}</span>
+      </div>`;
+    }).join("");
   }
 
   function renderStations() {
     const stations = state.locations.filter((place) => place.place_type === "hyderabad_station");
-    const list = stations.map((place) => {
-      const reading = readingOf(place);
-      const style = AQI.bandStyle(reading && reading.category);
-      const current = placeKey(place) === state.selected ? "true" : "false";
-      return `<li><button type="button" data-key="${esc(placeKey(place))}" aria-current="${current}">
-        <span class="swatch" style="background:${style.color}"></span>
-        <span><span class="sid">${esc(place.station_id)}</span> ${esc(shortName(place))}</span>
-        <strong>${esc(reading && reading.aqi != null ? formatAqi(reading.aqi) : "—")}</strong>
-      </button></li>`;
-    }).join("");
-    $("station-list").innerHTML = list;
-
-    const city = state.locations.find((place) => place.place_name === "Hyderabad" && place.place_type === "city");
-    const cityReading = city ? readingOf(city) : null;
-    const cityStyle = AQI.bandStyle(cityReading && cityReading.category);
-    $("hyd-city").innerHTML = `
-      <p class="hyd-aqi" style="color:${cityReading && cityReading.aqi != null ? "#f6f1e7" : "#b7ad9f"}">${esc(cityReading && cityReading.aqi != null ? formatAqi(cityReading.aqi) : "—")}</p>
-      <p class="pill" style="--dot:${cityStyle.color};background:${cityReading && cityReading.aqi != null ? cityStyle.color : "#2a2622"};color:${cityReading && cityReading.aqi != null ? cityStyle.ink : "#f6f1e7"}">${esc(cityReading && cityReading.category ? cityReading.category : "No reading")}</p>`;
-
     $("hyd-grid").innerHTML = stations.map((place) => {
       const reading = readingOf(place);
       const style = AQI.bandStyle(reading && reading.category);
-      return `<button type="button" class="station-card" data-key="${esc(placeKey(place))}" style="--edge:${style.color}">
+      const current = placeKey(place) === state.selected ? "true" : "false";
+      return `<button type="button" class="station-card" data-key="${esc(placeKey(place))}" style="--edge:${style.color}" aria-current="${current}">
         <span class="sid">${esc(place.station_id)}</span>
-        <span class="nm">${esc(shortName(place))}</span>
+        <span class="nm">${esc(shortName(place))}<span class="cat">${esc(reading && reading.category ? reading.category : "No reading")}</span></span>
         <span class="num">${esc(reading && reading.aqi != null ? formatAqi(reading.aqi) : "—")}</span>
-        <span class="cat">${esc(reading && reading.category ? reading.category : "No reading")}</span>
       </button>`;
     }).join("");
 
@@ -390,6 +399,14 @@
       when: prettyDate(iso),
       source: "Station archive, daily value",
       note: "",
+      pollutants: packed.length >= 9 ? [
+        { name: "PM2.5", value: packed[3], unit: "µg/m³", sub: AQI.subIndex(packed[3], AQI.KNOTS["PM2.5"]) },
+        { name: "PM10", value: packed[4], unit: "µg/m³", sub: AQI.subIndex(packed[4], AQI.KNOTS.PM10) },
+        { name: "NO2", value: packed[5], unit: "µg/m³", sub: AQI.subIndex(packed[5], AQI.KNOTS.NO2) },
+        { name: "SO2", value: packed[6], unit: "µg/m³", sub: AQI.subIndex(packed[6], AQI.KNOTS.SO2) },
+        { name: "CO", value: packed[7], unit: "mg/m³", sub: AQI.subIndex(packed[7], AQI.KNOTS.CO) },
+        { name: "O3", value: packed[8], unit: "µg/m³", sub: AQI.subIndex(packed[8], AQI.KNOTS.O3) },
+      ] : null,
     };
   }
 
@@ -444,6 +461,7 @@
           aqi: scored.aqi,
           category: scored.category,
           dominant: scored.dominant,
+          pollutants: scored.pollutants,
           when: prettyTime(new Date(end).toISOString()),
           source: "CAMS model estimate, about 45 km. Not a CPCB station.",
           note: scored.note,
@@ -546,6 +564,7 @@
             aqi: scored.aqi,
             category: scored.category,
             dominant: scored.dominant,
+            pollutants: scored.pollutants,
             when: prettyDate(iso),
             source: "CAMS model archive, about 45 km. Not a CPCB station.",
             note: scored.note,
