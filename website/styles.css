@@ -307,7 +307,12 @@ td.num, .figure, .station-row .num { font-family: var(--mono); font-variant-nume
 }
 .analysis { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(260px, 0.8fr); gap: 18px; }
 .analysis h2, .compare h2 { font-size: 1rem; margin-bottom: 8px; }
-svg { width: 100%; height: auto; display: block; }
+.analysis svg,
+.compare svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
 .heat-row {
   display: grid;
   grid-template-columns: 36px repeat(12, 1fr);
