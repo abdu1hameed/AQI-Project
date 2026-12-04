@@ -9,6 +9,9 @@ fetch_live_aqi.py. In these tables CO is already in mg/m³.
 import importlib.util
 import json
 import math
+import urllib.parse
+import urllib.request
+from datetime import date, datetime, timedelta
 from pathlib import Path
 
 import pandas as pd
@@ -121,14 +124,144 @@ def main() -> None:
             f"Location keys do not match history. missing={expected_keys - set(series)} extra={set(series) - expected_keys}"
         )
 
+    hyd = cities[cities["City"] == "Hyderabad"].dropna(subset=["AQI"]).sort_values("Date")
+    archive_points = [
+        [row.Date.strftime("%Y-%m-%d"), round(float(row.AQI), 1)]
+        for row in hyd.itertuples(index=False)
+    ]
+    model_points = fetch_hyderabad_cams(live)
+    trend = summarize_hyderabad(archive_points, model_points)
+
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     (OUT_DIR / "locations.json").write_text(json.dumps(location_rows, ensure_ascii=False), encoding="utf-8")
     (OUT_DIR / "history.json").write_text(json.dumps(history, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    (OUT_DIR / "hyderabad_trend.json").write_text(json.dumps(trend, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     print(f"locations {len(location_rows)}")
     print(f"history places {len(series)}")
     print(f"Hyderabad 2019-01-15 {sample}")
-    print(f"bytes locations {(OUT_DIR / 'locations.json').stat().st_size}")
+    print(f"archive days {len(archive_points)} model days {len(model_points)}")
+    print(f"takeaway {trend['takeaway']}")
+    print(f"lockdown {trend['lockdown']}")
     print(f"bytes history {(OUT_DIR / 'history.json').stat().st_size}")
+    print(f"bytes trend {(OUT_DIR / 'hyderabad_trend.json').stat().st_size}")
+
+
+def fetch_hyderabad_cams(live) -> list:
+    """Daily CAMS AQI for the Hyderabad city pin, from 4 Aug 2022."""
+    lat, lon = 17.38405, 78.45636
+    start = date(2022, 8, 4)
+    end = datetime.now(live.KOLKATA).date()
+    times = []
+    series = {name: [] for name in ("pm2_5", "pm10", "carbon_monoxide", "nitrogen_dioxide", "sulphur_dioxide", "ozone")}
+    cursor = start
+    try:
+        while cursor <= end:
+            chunk_end = min(cursor + timedelta(days=89), end)
+            query = urllib.parse.urlencode({
+                "latitude": lat,
+                "longitude": lon,
+                "hourly": ",".join(series),
+                "timezone": "Asia/Kolkata",
+                "start_date": cursor.isoformat(),
+                "end_date": chunk_end.isoformat(),
+                "domains": "cams_global",
+            })
+            request = urllib.request.Request(
+                live.AIR_QUALITY_URL + "?" + query,
+                headers={"User-Agent": "aqi-forecast"},
+            )
+            with urllib.request.urlopen(request, timeout=60) as response:
+                hourly = json.load(response)["hourly"]
+            count = len(hourly["time"])
+            if any(len(hourly[name]) != count for name in series):
+                raise ValueError(f"uneven hourly arrays for {cursor}")
+            times.extend(datetime.fromisoformat(stamp).replace(tzinfo=live.KOLKATA) for stamp in hourly["time"])
+            for name in series:
+                series[name].extend(hourly[name])
+            cursor = chunk_end + timedelta(days=1)
+    except Exception as exc:
+        print(f"CAMS history was not fully fetched ({exc}). The trend will use what arrived.")
+    if not times:
+        return []
+
+    points = []
+    day = start
+    while day <= end:
+        candidates = [stamp for stamp in times if stamp.date() == day]
+        if candidates:
+            end_hour = max(candidates)
+            def mean(field, hours, minimum, end_hour=end_hour):
+                return live.window_mean(times, series[field], end_hour, hours, minimum)[0]
+            scored = live.indicative_aqi({
+                "pm2_5": mean("pm2_5", 24, 16),
+                "pm10": mean("pm10", 24, 16),
+                "no2": mean("nitrogen_dioxide", 24, 16),
+                "so2": mean("sulphur_dioxide", 24, 16),
+                "co_mg": (None if (raw := mean("carbon_monoxide", 8, 6)) is None else raw / 1000),
+                "o3": mean("ozone", 8, 6),
+            })
+            aqi = scored["indicative_indian_aqi"]
+            if aqi is not None:
+                points.append([day.isoformat(), aqi])
+        day += timedelta(days=1)
+    return points
+
+
+def summarize_hyderabad(archive_points, model_points) -> dict:
+    by_date = {}
+    for day, aqi in archive_points + model_points:
+        by_date[day] = aqi
+
+    def mean_of(months):
+        values = [aqi for day, aqi in by_date.items() if int(day[5:7]) in months]
+        if len(values) < 30:
+            return None
+        return round(sum(values) / len(values))
+
+    winter = mean_of({12, 1, 2})
+    monsoon = mean_of({6, 7, 8, 9})
+    if winter is not None and monsoon is not None:
+        takeaway = (
+            f"Days in December–February average {winter}. "
+            f"Days in June–September average {monsoon}."
+        )
+    else:
+        takeaway = ""
+
+    before = [aqi for day, aqi in by_date.items() if "2020-02-01" <= day <= "2020-03-24"]
+    during = [aqi for day, aqi in by_date.items() if "2020-03-25" <= day <= "2020-05-31"]
+    lockdown = None
+    if len(before) >= 20 and len(during) >= 20:
+        before_mean = round(sum(before) / len(before))
+        during_mean = round(sum(during) / len(during))
+        if during_mean < before_mean:
+            lockdown = {
+                "date": "2020-03-25",
+                "before": before_mean,
+                "during": during_mean,
+                "text": (
+                    f"25 Mar–31 May 2020 averaged {during_mean}, "
+                    f"against {before_mean} from 1 Feb–24 Mar."
+                ),
+            }
+
+    cells = {}
+    grouped = {}
+    for day, aqi in by_date.items():
+        grouped.setdefault(day[:7], []).append(aqi)
+    for key, values in grouped.items():
+        if len(values) >= 15:
+            cells[key] = round(sum(values) / len(values))
+
+    years = list(range(2015, datetime.now().year + 1))
+    return {
+        "archive": archive_points,
+        "model": model_points,
+        "gap": ["2020-07-02", "2022-08-03"],
+        "lockdown": lockdown,
+        "heatmap": {"years": years, "cells": cells},
+        "takeaway": takeaway,
+    }
 
 
 if __name__ == "__main__":

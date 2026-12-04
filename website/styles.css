@@ -295,7 +295,65 @@ td.num, .figure, .station-row .num { font-family: var(--mono); font-variant-nume
   display: inline-block;
 }
 
-.note { margin: 8px 0 0; color: var(--muted); font-size: 0.75rem; }
+.note, .health, .chart-note { margin: 8px 0 0; color: var(--muted); font-size: 0.75rem; }
+.health { line-height: 1.4; }
+
+.analysis, .compare {
+  margin-top: 12px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--panel);
+}
+.analysis { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(260px, 0.8fr); gap: 18px; }
+.analysis h2, .compare h2 { font-size: 1rem; margin-bottom: 8px; }
+svg { width: 100%; height: auto; display: block; }
+.heat-row {
+  display: grid;
+  grid-template-columns: 36px repeat(12, 1fr);
+  gap: 3px;
+  align-items: center;
+  margin-top: 3px;
+  font-family: var(--mono);
+  font-size: 0.68rem;
+  color: var(--muted);
+}
+.heat-row i { display: block; height: 14px; background: #2a2e34; }
+.heat-months span { text-align: center; }
+.compare-head, .compare-picks { display: flex; gap: 10px; align-items: center; }
+.compare-head { justify-content: space-between; flex-wrap: wrap; }
+.compare label { color: var(--muted); font-size: 0.78rem; display: flex; gap: 6px; align-items: center; }
+.compare select {
+  background: var(--bg);
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 4px 6px;
+}
+.cmp-now { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 12px 0 8px; }
+.cmp-name, .cmp-cat { margin: 0; color: var(--muted); font-size: 0.8rem; }
+.cmp-num { margin: 2px 0; font-family: var(--mono); font-size: 1.8rem; }
+
+.text-link { color: var(--muted); text-decoration: none; align-self: center; }
+.text-link:hover { color: var(--text); }
+.about { max-width: 40rem; margin: 0 auto; padding: 28px 16px 64px; }
+.about h2 { font-size: 1.05rem; margin: 22px 0 8px; }
+.about p { margin: 0 0 10px; }
+
+.leaflet-tooltip.pin-label {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  color: #d5d0c8;
+  font-family: var(--sans);
+  font-size: 11px;
+  font-weight: 500;
+  padding: 0;
+  white-space: nowrap;
+  text-shadow: 0 1px 0 #121417, 0 0 2px #121417;
+  pointer-events: none;
+}
+.leaflet-tooltip.pin-label::before { display: none; }
 
 .stations {
   margin-top: 12px;
@@ -378,6 +436,7 @@ footer p { margin: 0 0 8px; max-width: 78rem; }
   .rail { max-height: none; overflow: visible; }
   .table-scroll { max-height: 360px; }
   .hyd-frame, .hyd-frame #hyd-map { height: 360px; }
+  .analysis { grid-template-columns: 1fr; }
 }
 
 @media (prefers-reduced-motion: reduce) {

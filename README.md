@@ -55,7 +55,9 @@ python -m http.server 8000 -d website
 
 Then open http://localhost:8000.
 
-`python aqi-forecast/build_website_data.py` rewrites the JSON after the archive tables change.
+`python aqi-forecast/build_website_data.py` rewrites the JSON after the archive tables change. It also builds Hyderabad’s daily CAMS series from August 2022, used by the trend chart.
+
+Hyderabad station pins use a CPCB reading when `website/data/cpcb_latest.json` is less than six hours old. Otherwise they stay on the CAMS model. To fill that file, create an API key at [data.gov.in](https://data.gov.in/) (sign in, then Profile, then API Key) and add it as a repository secret named `DATA_GOV_IN_API_KEY`. The hourly workflow `.github/workflows/cpcb.yml` reads that secret. If the secret is missing, the workflow does nothing. The key is not stored in the site.
 
 ## Data scripts
 

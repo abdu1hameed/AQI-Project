@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>About — Air quality in India</title>
+  <meta name="theme-color" content="#121417">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <h1>Air quality</h1>
+      <p class="subtitle">India, Hyderabad in detail</p>
+    </div>
+    <a class="text-link" href="index.html">Map</a>
+  </header>
+  <article class="about">
+    <h2>About</h2>
+    <p>I'm Syed. I live in Hyderabad and I work with data. I wanted one page for the stations in my city and the other cities I compare them with, for today and for a day I pick. The official station feed needs a key, so the map uses a model until that feed is connected. Where the record stops, the page leaves a gap.</p>
+
+    <h2>Sources</h2>
+    <p>Current values, and any day from 4 August 2022, come from the Open-Meteo air-quality API. That is the CAMS global model. The grid is about 45 km. It is not a CPCB monitor. Two Hyderabad stations can fall in the same cell and then show the same number.</p>
+    <p>1 January 2015 through 1 July 2020 comes from the station archive in this project, the Kaggle set “Air Quality Data in India (2015–2020)” by rohanrao. The daily AQI and category are the cleaned values. Days that were empty stay empty.</p>
+    <p>There is no source for 2 July 2020 through 3 August 2022.</p>
+    <p>When a fresh CPCB file is present, the six Hyderabad stations use that station reading instead of the model. The city pin stays on the model. The file is produced by a scheduled build that reads a private API key. The key is not in the site.</p>
+
+    <h2>The number</h2>
+    <p>For the model, PM2.5, PM10, NO2 and SO2 are averaged over 24 hours, and CO and O3 over 8 hours. Open-Meteo reports CO in µg/m³. CPCB’s CO scale is mg/m³, so the value is divided by 1000. Each pollutant is turned into a sub-index on the CPCB breakpoints. The AQI is the worst sub-index, rounded half up. It is only reported when at least three pollutants are present, including PM2.5 or PM10.</p>
+    <p>The bands are the Indian ones: 0–50 Good, 51–100 Satisfactory, 101–200 Moderate, 201–300 Poor, 301–400 Very Poor, and anything above 400 Severe. The line under a Hyderabad reading is CPCB’s health statement for that band.</p>
+  </article>
+</body>
+</html>

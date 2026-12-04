@@ -1,4 +1,13 @@
 (function () {
+  const HEALTH = {
+    Good: "CPCB: minimal impact.",
+    Satisfactory: "CPCB: may cause minor breathing discomfort to sensitive people.",
+    Moderate: "CPCB: may cause breathing discomfort to people with lung disease such as asthma, and discomfort to people with heart disease, children and older adults.",
+    Poor: "CPCB: may cause breathing discomfort on prolonged exposure, and discomfort to people with heart disease.",
+    "Very Poor": "CPCB: may cause respiratory illness on prolonged exposure. The effect may be stronger for people with lung or heart disease.",
+    Severe: "CPCB: may cause respiratory effects even in healthy people, and serious effects for people with lung or heart disease, including during light activity.",
+  };
+
   const ARCHIVE_START = "2015-01-01";
   let archiveEnd = "2020-07-01";
   let modelStart = "2022-08-04";
@@ -145,17 +154,13 @@
 
   function ensureMaps() {
     if (typeof L === "undefined") throw new Error("The map library did not load.");
-    const tiles = () => {
-      const base = "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_";
-      const opts = { maxZoom: 16 };
-      return L.layerGroup([
-        L.tileLayer(base + "Base/MapServer/tile/{z}/{y}/{x}", {
-          ...opts,
-          attribution: "&copy; Esri, TomTom, Garmin, FAO, NOAA, USGS, OpenStreetMap",
-        }),
-        L.tileLayer(base + "Reference/MapServer/tile/{z}/{y}/{x}", opts),
-      ]);
-    };
+    const tiles = () => L.tileLayer(
+      "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}",
+      {
+        maxZoom: 16,
+        attribution: "&copy; Esri, TomTom, Garmin, FAO, NOAA, USGS, OpenStreetMap",
+      },
+    );
     state.indiaMap = L.map("map", { scrollWheelZoom: true }).setView([22.8, 79.5], 5);
     tiles().addTo(state.indiaMap);
     state.hydMap = L.map("hyd-map", { scrollWheelZoom: true });
@@ -172,6 +177,9 @@
         .bindPopup("")
         .on("click", () => select(key, false));
       state.indiaMarkers.set(key, marker);
+      if (place.place_type === "city") {
+        attachLabel(marker, place.place_name, state.indiaMap, 6);
+      }
       if (place.place_type === "hyderabad_station") {
         hydBounds.push(latlng);
         const hydMarker = L.circleMarker(latlng, markerStyle(null))
@@ -179,6 +187,15 @@
           .bindPopup("")
           .on("click", () => select(key, false));
         state.hydMarkers.set(key, hydMarker);
+        const placed = {
+          TG001: ["Bollaram", "top", [0, -8]],
+          TG002: ["Central Univ.", "left", [-8, 0]],
+          TG003: ["ICRISAT", "top", [8, -10]],
+          TG004: ["Pashamylaram", "left", [-8, 6]],
+          TG005: ["Sanathnagar", "right", [8, 0]],
+          TG006: ["Zoo Park", "bottom", [0, 10]],
+        }[place.station_id];
+        attachLabel(hydMarker, placed[0], state.hydMap, 8, placed[1], placed[2]);
       }
     });
     state.indiaMap.fitBounds(bounds, { padding: [28, 28] });
@@ -187,6 +204,24 @@
       state.indiaMap.invalidateSize();
       state.hydMap.invalidateSize();
     }, 60);
+  }
+
+  function attachLabel(marker, text, map, minZoom, direction = "bottom", offset = [0, 10]) {
+    marker.bindTooltip(text, {
+      permanent: true,
+      direction,
+      offset,
+      className: "pin-label",
+      opacity: 1,
+      interactive: false,
+    });
+    const apply = () => {
+      const element = marker.getTooltip()?.getElement();
+      if (!element) return;
+      element.style.display = map.getZoom() >= minZoom ? "" : "none";
+    };
+    map.on("zoomend", apply);
+    map.whenReady(() => setTimeout(apply, 0));
   }
 
   function updateMarkers() {
@@ -250,6 +285,7 @@
     if (reading && reading.note && reading.aqi == null) bits.push(reading.note);
     $("sel-meta").textContent = bits.join("\n");
     renderBreakdown(reading);
+    $("health").textContent = reading && reading.category ? (HEALTH[reading.category] || "") : "";
   }
 
   function renderBreakdown(reading) {
@@ -356,7 +392,89 @@
     renderSelected();
     renderStations();
     renderTable();
+    renderCompare();
     $("source-note").textContent = state.sourceLine;
+  }
+
+  async function applyCpcb(token) {
+    let data;
+    try {
+      const response = await fetch("data/cpcb_latest.json");
+      if (!response.ok) return;
+      data = await response.json();
+    } catch {
+      return;
+    }
+    if (token !== state.token || !data || !data.fetched_at || !data.stations) return;
+    const age = Date.now() - Date.parse(data.fetched_at);
+    if (!Number.isFinite(age) || age < -5 * 60 * 1000 || age > 6 * 60 * 60 * 1000) return;
+    let used = 0;
+    Object.entries(data.stations).forEach(([id, row]) => {
+      if (row == null || row.aqi == null) return;
+      const place = state.locations.find((item) => item.station_id === id);
+      if (!place) return;
+      const pollutants = (row.pollutants || []).map((item) => ({
+        ...item,
+        sub: AQI.subIndex(item.value, AQI.KNOTS[item.name]),
+      }));
+      state.readings.set(id, {
+        aqi: row.aqi,
+        category: row.category || AQI.categoryFor(row.aqi),
+        dominant: row.dominant,
+        pollutants,
+        when: row.updated || "CPCB",
+        source: "CPCB station reading",
+        note: "",
+      });
+      used += 1;
+    });
+    if (used) {
+      state.sourceLine = used === 1
+        ? "1 Hyderabad station shows a CPCB reading from the last few hours. Other pins are the CAMS model, about 45 km, not a CPCB station."
+        : `${used} Hyderabad stations show a CPCB reading from the last few hours. Other pins are the CAMS model, about 45 km, not a CPCB station.`;
+    }
+  }
+
+  function renderCompare() {
+    const a = state.locations.find((place) => placeKey(place) === $("cmp-a").value);
+    const b = state.locations.find((place) => placeKey(place) === $("cmp-b").value);
+    const box = $("cmp-now");
+    if (!a || !b) {
+      box.innerHTML = "";
+      return;
+    }
+    box.innerHTML = [a, b].map((place) => {
+      const reading = readingOf(place);
+      const value = reading && reading.aqi != null ? formatAqi(reading.aqi) : "—";
+      const category = reading && reading.category && reading.aqi != null ? reading.category : "No reading";
+      return `<div><p class="cmp-name">${esc(place.station_id ? place.station_id + " " + shortName(place) : place.place_name)}</p><p class="cmp-num">${esc(value)}</p><p class="cmp-cat">${esc(category)}</p></div>`;
+    }).join("");
+    if (!state.history) {
+      $("cmp-note").textContent = "The lines appear once the station archive has loaded.";
+      return;
+    }
+    const seriesA = overlapSeries(a);
+    const seriesB = overlapSeries(b);
+    const dates = seriesA.map(([day]) => day).filter((day) => seriesB.some(([other]) => other === day));
+    const left = seriesA.filter(([day]) => dates.includes(day));
+    const right = seriesB.filter(([day]) => dates.includes(day));
+    if (left.length < 2) {
+      Charts.clear($("cmp-chart"));
+      $("cmp-note").textContent = "These two places do not share enough archive days to draw a line.";
+      return;
+    }
+    Charts.drawLines($("cmp-chart"), [
+      { name: shortName(a), color: "#c8c4bc", points: left },
+      { name: shortName(b), color: "#c4a15a", points: right },
+    ]);
+    const first = dates[0];
+    const last = dates[dates.length - 1];
+    $("cmp-note").textContent = `${left.length} shared station-archive days, ${prettyDate(first)} to ${prettyDate(last)}. The numbers above are this view.`;
+  }
+
+  function overlapSeries(place) {
+    const bucket = state.history.places[placeKey(place)] || {};
+    return Object.keys(bucket).sort().map((key) => [`${key.slice(0, 4)}-${key.slice(4, 6)}-${key.slice(6)}`, bucket[key][0]]);
   }
 
   function select(key, fly = true) {
@@ -468,6 +586,7 @@
         });
       });
       state.sourceLine = "Current figures are a CAMS model estimate on a grid of about 45 km, not a CPCB station reading.";
+      await applyCpcb(token);
       setStatus("Current air, from the CAMS model.");
     } catch (error) {
       if (token !== state.token) return;
@@ -607,6 +726,8 @@
       state.date = event.target.value;
       if (state.mode === "past") loadPast(event.target.value);
     });
+    $("cmp-a").addEventListener("change", () => renderCompare());
+    $("cmp-b").addEventListener("change", () => renderCompare());
     window.addEventListener("resize", () => {
       if (state.indiaMap) state.indiaMap.invalidateSize();
       if (state.hydMap) state.hydMap.invalidateSize();
@@ -627,6 +748,32 @@
     });
   }
 
+  function fillCompareSelects() {
+    const options = state.locations.map((place) => {
+      const key = placeKey(place);
+      const label = place.station_id ? `${place.station_id} ${shortName(place)}` : place.place_name;
+      return `<option value="${esc(key)}">${esc(label)}</option>`;
+    }).join("");
+    $("cmp-a").innerHTML = options;
+    $("cmp-b").innerHTML = options;
+    $("cmp-a").value = "Hyderabad";
+    $("cmp-b").value = "Delhi";
+  }
+
+  async function loadTrend() {
+    try {
+      const response = await fetch("data/hyderabad_trend.json");
+      if (!response.ok) return;
+      const trend = await response.json();
+      Charts.drawTrend($("trend"), trend);
+      Charts.drawHeatmap($("heatmap"), trend);
+      $("trend-note").textContent = [trend.lockdown && trend.lockdown.text, "The line breaks where a day is missing, including July 2020 to August 2022."].filter(Boolean).join(" ");
+      $("heat-note").textContent = trend.takeaway || "";
+    } catch {
+      $("trend-note").textContent = "The Hyderabad series did not load.";
+    }
+  }
+
   async function start() {
     try {
       const response = await fetch("data/locations.json");
@@ -636,9 +783,12 @@
       const input = $("day");
       input.max = max;
       input.min = ARCHIVE_START;
+      fillCompareSelects();
       ensureMaps();
       bind();
+      loadTrend();
       setMode("live");
+      ensureHistory().then(() => { if (state.history) renderCompare(); }).catch(() => {});
     } catch (error) {
       setBanner(error.message);
       setStatus("The page could not start.");

@@ -32,6 +32,7 @@
         </div>
       </div>
       <button type="button" class="refresh" id="refresh">Refresh</button>
+      <a class="text-link" href="about.html">About</a>
     </div>
   </header>
 
@@ -53,6 +54,7 @@
             <p class="pill" id="sel-pill">Waiting</p>
           </div>
           <p class="meta" id="sel-meta"></p>
+          <p class="health" id="health"></p>
           <div id="breakdown"></div>
         </article>
         <h2 class="rail-title">Bands</h2>
@@ -91,6 +93,32 @@
         <div id="hyd-map" role="region" aria-label="Hyderabad stations"></div>
       </div>
     </section>
+
+    <section class="analysis" aria-labelledby="trend-heading">
+      <div>
+        <h2 id="trend-heading">Hyderabad over time</h2>
+        <svg id="trend" role="img" aria-label="Hyderabad daily AQI"></svg>
+        <p class="chart-note" id="trend-note"></p>
+      </div>
+      <div>
+        <h2>Month by year</h2>
+        <div id="heatmap"></div>
+        <p class="chart-note" id="heat-note"></p>
+      </div>
+    </section>
+
+    <section class="compare" aria-labelledby="cmp-heading">
+      <div class="compare-head">
+        <h2 id="cmp-heading">Compare</h2>
+        <div class="compare-picks">
+          <label>First <select id="cmp-a"></select></label>
+          <label>Second <select id="cmp-b"></select></label>
+        </div>
+      </div>
+      <div class="cmp-now" id="cmp-now"></div>
+      <svg id="cmp-chart" role="img" aria-label="Compared daily AQI"></svg>
+      <p class="chart-note" id="cmp-note"></p>
+    </section>
   </main>
 
   <footer>
@@ -101,6 +129,7 @@
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="aqi.js"></script>
+  <script src="charts.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
