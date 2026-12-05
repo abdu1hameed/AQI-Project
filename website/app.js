@@ -165,6 +165,8 @@
     tiles().addTo(state.indiaMap);
     state.hydMap = L.map("hyd-map", { scrollWheelZoom: true });
     tiles().addTo(state.hydMap);
+    addStateBorders(state.indiaMap);
+    addStateBorders(state.hydMap);
 
     const bounds = [];
     const hydBounds = [];
@@ -204,6 +206,27 @@
       state.indiaMap.invalidateSize();
       state.hydMap.invalidateSize();
     }, 60);
+  }
+
+  function addStateBorders(map) {
+    const pane = map.createPane("states");
+    pane.style.zIndex = 350;
+    pane.style.pointerEvents = "none";
+    fetch("data/india_states.geojson")
+      .then((response) => response.json())
+      .then((data) => {
+        L.geoJSON(data, {
+          pane: "states",
+          interactive: false,
+          style: {
+            color: "#8ea0b0",
+            weight: 0.7,
+            opacity: 0.55,
+            fill: false,
+          },
+        }).addTo(map);
+      })
+      .catch(() => {});
   }
 
   function attachLabel(marker, text, map, minZoom, direction = "bottom", offset = [0, 10]) {

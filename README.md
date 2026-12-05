@@ -45,7 +45,7 @@ Set `DATA_GOV_IN_API_KEY` to also try the official data.gov.in feed. The key is 
 
 ## Website
 
-`website/` is the map. It is a static page, so it can be published later without a server. Current air is fetched in the browser from Open-Meteo and converted with the same CPCB breakpoints as `fetch_live_aqi.py`. A past date uses the cleaned station archive from 1 January 2015 through 1 July 2020, or the CAMS model archive from 4 August 2022 through yesterday. The gap between those ranges has no record, and the page says so. Pins come from `aqi-forecast/data/map_locations.csv` via `website/data/locations.json`.
+`website/` is the map. It is a static page, so it can be published later without a server. Current air is fetched in the browser from Open-Meteo and converted with the same CPCB breakpoints as `fetch_live_aqi.py`. A past date uses the cleaned station archive from 1 January 2015 through 1 July 2020, or the CAMS model archive from 4 August 2022 through yesterday. The gap between those ranges has no record, and the page says so. Pins come from `aqi-forecast/data/map_locations.csv` via `website/data/locations.json`. State borders are `website/data/india_states.geojson`: Survey of India state and UT boundaries (28 states and 8 union territories, including Telangana, Jammu & Kashmir, and Ladakh, drawn to the Survey of India outline), plus four small inter-state disputed parcels kept from the source so the outline has no holes. The file is the DataMeet release `SOI_States` ([ramSeraph/indian_admin_boundaries](https://github.com/ramSeraph/indian_admin_boundaries/releases/tag/states)), originally from [Survey of India online maps](https://onlinemaps.surveyofindia.gov.in/Digital_Product_Show.aspx). License CC0 1.0; please still credit Survey of India and DataMeet. It was simplified with mapshaper for this site.
 
 From the repository root:
 
@@ -79,6 +79,7 @@ Output goes to `aqi-forecast/outputs/`. `fetch_live_aqi.py` needs a network conn
 website/
   index.html                    map, past-date view, Hyderabad close-up
   data/locations.json           pins generated from map_locations.csv
+  data/india_states.geojson     Survey of India state and UT borders
   data/history.json             daily archive used by the past-date view
 aqi-forecast/
   build_website_data.py         refreshes website/data from the archive
