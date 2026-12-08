@@ -14,10 +14,12 @@
 
 * { box-sizing: border-box; }
 
-html { scroll-behavior: smooth; }
+html { scroll-behavior: smooth; overflow-x: hidden; }
 
 body {
   margin: 0;
+  overflow-x: hidden;
+  max-width: 100%;
   color: var(--text);
   background:
     radial-gradient(1000px 520px at 0% -10%, rgba(196, 161, 90, 0.09), transparent 55%),
