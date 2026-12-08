@@ -1,0 +1,33 @@
+name: Monthly model averages
+
+on:
+  schedule:
+    - cron: "40 2 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install dependencies
+        run: pip install pandas
+      - name: Refresh the current year's monthly averages
+        run: python aqi-forecast/build_monthly.py
+      - name: Commit the table when it changed
+        run: |
+          if git diff --quiet -- website/data/monthly_aqi.json; then
+            echo "No monthly file change."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add website/data/monthly_aqi.json
+          git commit -m "Update monthly model averages"
+          git push

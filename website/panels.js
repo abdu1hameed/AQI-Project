@@ -72,7 +72,10 @@ const Panels = (() => {
   };
   const WEEK = ["M", "T", "W", "T", "F", "S", "S"];
   const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
-  const ui = { year: 2026, month: 11, hours: 24, shape: "bars", rank: "worst", board: "cities", condition: "Asthma", boardYear: 2025 };
+  const ui = {
+    year: 2026, month: 11, hours: 24, shape: "bars", rank: "worst", board: "cities",
+    condition: "Asthma", boardYear: 2025, stand: "cities", monthSort: "y", monthDir: "desc", monthQuery: "",
+  };
   const MONTH_LABELS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
   const IN_COLOR = {
     Good: "#5c9a78",
@@ -111,40 +114,60 @@ const Panels = (() => {
     const body = $("month-rows");
     const note = $("month-note");
     if (!head || !monthly) return;
-    const year = ui.boardYear;
-    const key = String(year);
-    const toDate = year === monthly.toDate;
-    document.querySelectorAll("#year-switch button").forEach((button) => {
-      button.setAttribute("aria-checked", Number(button.dataset.year) === year ? "true" : "false");
+    const year = String(ui.boardYear);
+    const scale = typeof AQI !== "undefined" && AQI.getScale() === "us" ? "us" : "in";
+    const toDate = ui.boardYear === monthly.toDate;
+    const flag = `<svg class="flag" viewBox="0 0 18 12" aria-hidden="true"><rect width="18" height="4" fill="#ff9933"/><rect y="4" width="18" height="4" fill="#ffffff"/><rect y="8" width="18" height="4" fill="#138808"/><circle cx="9" cy="6" r="1.3" fill="none" stroke="#000080" stroke-width="0.45"/></svg>`;
+    const avgLabel = toDate ? `${ui.boardYear} to date` : `${ui.boardYear} Avg.`;
+    const sortMark = (key) => (ui.monthSort === key ? (ui.monthDir === "desc" ? " ↓" : " ↑") : "");
+    head.innerHTML = `<th scope="col" class="sticky-rank">Rank</th>
+      <th scope="col" class="sticky-name"><button type="button" data-sort="name">City${sortMark("name")}</button></th>
+      <th scope="col"><button type="button" data-sort="y">${avgLabel}${sortMark("y")}</button></th>
+      ${MONTH_LABELS.map((label, index) => `<th scope="col"><button type="button" data-sort="${index}">${label}${sortMark(String(index))}</button></th>`).join("")}`;
+    const source = ui.stand === "states"
+      ? CAPITALS.map(([stateName, city]) => ({ name: stateName, city, hint: city, series: monthly.places[city] }))
+      : Object.keys(monthly.places).map((city) => ({ name: city, city, hint: STATES[city] || "", series: monthly.places[city] }));
+    const query = ui.monthQuery.trim().toLowerCase();
+    const rows = source.filter((row) => !query || `${row.name} ${row.hint} ${row.city}`.toLowerCase().includes(query)).map((row) => {
+      const block = row.series && row.series[scale] && row.series[scale][year];
+      const months = block ? block.m : Array(12).fill(null);
+      const avg = block ? block.y : null;
+      return { ...row, months, avg };
     });
-    head.innerHTML = `<th scope="col">City</th>${MONTH_LABELS.map((label) => `<th scope="col">${label}</th>`).join("")}<th scope="col">${toDate ? "Avg to date" : "Average"}</th>`;
-    const rows = Object.entries(monthly.places).map(([name, years]) => {
-      const months = years[key] || [];
-      return { name, months, avg: monthAverage(months) };
-    });
+    const sortKey = ui.monthSort;
+    const dir = ui.monthDir === "asc" ? 1 : -1;
     rows.sort((a, b) => {
-      if (a.avg == null && b.avg == null) return a.name.localeCompare(b.name);
-      if (a.avg == null) return 1;
-      if (b.avg == null) return -1;
-      return b.avg - a.avg || a.name.localeCompare(b.name);
+      const av = sortKey === "name" ? a.name : sortKey === "y" ? a.avg : a.months[Number(sortKey)];
+      const bv = sortKey === "name" ? b.name : sortKey === "y" ? b.avg : b.months[Number(sortKey)];
+      if (av == null && bv == null) return a.name.localeCompare(b.name);
+      if (av == null) return 1;
+      if (bv == null) return -1;
+      if (typeof av === "string") return av.localeCompare(bv) * dir;
+      return (av - bv) * dir || a.name.localeCompare(b.name);
     });
-    const cell = (value) => {
+    const pill = (value) => {
       if (value == null) return `<td class="miss">-</td>`;
-      const band = indianBand(value);
-      return `<td style="color:${IN_COLOR[band]}">${value}</td>`;
+      const band = scale === "us" ? (typeof AQI !== "undefined" ? AQI.categoryFor(value) : indianBand(value)) : indianBand(value);
+      const style = typeof AQI !== "undefined" ? AQI.bandStyle(band) : { color: IN_COLOR[band] || "#6e6a64", ink: "#102010" };
+      return `<td><span class="aqi-pill" style="background:${style.color};color:${style.ink}">${value}</span></td>`;
     };
-    body.innerHTML = rows.map((row) => `<tr>
-      <th scope="row"><button type="button" data-city="${esc(row.name)}">${esc(row.name)}</button></th>
-      ${row.months.map(cell).join("")}
-      ${cell(row.avg)}
+    body.innerHTML = rows.map((row, index) => `<tr>
+      <td class="sticky-rank">${index + 1}</td>
+      <td class="sticky-name"><button type="button" data-city="${esc(row.city)}">${flag}<span><strong>${esc(row.name)}</strong><small>${esc(ui.stand === "states" ? row.city : row.hint)}</small></span></button></td>
+      ${pill(row.avg)}
+      ${row.months.map(pill).join("")}
     </tr>`).join("");
-    if (year === 2022) {
-      note.textContent = `January–July have no record. CAMS global starts ${prettyEnd(monthly.start)}, so August is that partial month. Indian AQI, ozone left out of each day. Model estimate.`;
-    } else if (toDate) {
-      note.textContent = `Average is to date, through ${prettyEnd(monthly.end)}. Months with no days yet are blank. Indian AQI, ozone left out of each day. Model estimate.`;
-    } else {
-      note.textContent = "Mean of each month’s daily Indian AQI. Ozone is left out of the daily number. Model estimate.";
+    document.querySelectorAll("#stand-cities, #stand-states").forEach((button) => {
+      const on = (button.id === "stand-cities" && ui.stand === "cities") || (button.id === "stand-states" && ui.stand === "states");
+      button.setAttribute("aria-checked", on ? "true" : "false");
+    });
+    const legend = $("stand-legend");
+    if (legend && typeof AQI !== "undefined") {
+      legend.innerHTML = AQI.bands().map((band) => `<span><i style="background:${band.color}"></i>${esc(band.name)}</span>`).join("");
     }
+    const scalePick = $("month-scale");
+    if (scalePick) scalePick.value = scale;
+    note.textContent = "Monthly averages from the CAMS atmospheric model (~45 km grid); station readings may differ.";
   }
 
   const CAPITALS = [
@@ -406,6 +429,7 @@ const Panels = (() => {
     ranks(model);
     health(model);
     solutions(model);
+    renderMonthly();
     document.querySelectorAll("#hours-24, #hours-48, #shape-bars, #shape-line, #rank-worst, #rank-best, #rank-cities, #rank-states").forEach((button) => {
       const on = (button.id === "hours-24" && ui.hours === 24)
         || (button.id === "hours-48" && ui.hours === 48)
@@ -461,18 +485,24 @@ const Panels = (() => {
         if (button) handlers.onCity(button.dataset.city);
       });
     }
+    $("stand-cities").addEventListener("click", () => { ui.stand = "cities"; renderMonthly(); });
+    $("stand-states").addEventListener("click", () => { ui.stand = "states"; renderMonthly(); });
+    $("month-search").addEventListener("input", (event) => { ui.monthQuery = event.target.value; renderMonthly(); });
+    $("month-year").addEventListener("change", (event) => { ui.boardYear = Number(event.target.value); renderMonthly(); });
+    $("month-head").addEventListener("click", (event) => {
+      const button = event.target.closest("[data-sort]");
+      if (!button) return;
+      const key = button.dataset.sort;
+      if (ui.monthSort === key) ui.monthDir = ui.monthDir === "desc" ? "asc" : "desc";
+      else { ui.monthSort = key; ui.monthDir = key === "name" ? "asc" : "desc"; }
+      renderMonthly();
+    });
     fetch("data/monthly_aqi.json").then((response) => (response.ok ? response.json() : null)).then((data) => {
       if (!data || !data.years) return;
       monthly = data;
       ui.boardYear = data.defaultYear;
-      const host = $("year-switch");
-      host.innerHTML = data.years.map((year) => `<button type="button" data-year="${year}" role="radio" aria-checked="false">${year}</button>`).join("");
-      host.addEventListener("click", (event) => {
-        const button = event.target.closest("[data-year]");
-        if (!button) return;
-        ui.boardYear = Number(button.dataset.year);
-        renderMonthly();
-      });
+      $("month-year").innerHTML = data.years.map((year) => `<option value="${year}">${year}</option>`).join("");
+      $("month-year").value = String(data.defaultYear);
       renderMonthly();
     }).catch(() => {});
     $("areas-grid").addEventListener("click", (event) => {

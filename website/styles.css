@@ -918,12 +918,39 @@ button.cal-day:hover { transform: translateY(-3px); box-shadow: 0 8px 16px rgba(
 }
 .bubble.picked { outline: 2px solid #f4f1ea; outline-offset: 1px; }
 .places-block { margin-top: 12px; }
-.month-table { width: 100%; border-collapse: collapse; font-size: 0.78rem; }
-.month-table th, .month-table td { padding: 6px 5px; text-align: right; white-space: nowrap; }
-.month-table th:first-child, .month-table td:first-child, .month-table th:first-child button { text-align: left; }
-.month-table button { border: 0; background: transparent; padding: 0; cursor: pointer; font-family: var(--sans); }
+.stand-controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; }
+.stand-controls input[type="search"] {
+  height: 38px;
+  min-width: min(280px, 100%);
+  flex: 1;
+  border-radius: 999px;
+  border: 1px solid var(--glass-line);
+  background: rgba(255,255,255,0.03);
+  padding: 0 14px;
+}
+.stand-legend { display: flex; flex-wrap: wrap; gap: 8px 12px; margin: 0 0 10px; color: var(--muted); font-size: 0.72rem; }
+.stand-legend span { display: inline-flex; align-items: center; gap: 5px; }
+.stand-legend i { width: 10px; height: 10px; border-radius: 99px; display: inline-block; }
+.month-scroll { overflow-x: auto; }
+.month-table { width: max-content; min-width: 100%; border-collapse: separate; border-spacing: 0; font-size: 0.78rem; }
+.month-table th, .month-table td { padding: 7px 6px; text-align: center; white-space: nowrap; background: #16191d; }
+.month-table th button { border: 0; background: transparent; padding: 0; cursor: pointer; color: var(--muted); font-size: 0.72rem; }
+.month-table .sticky-rank, .month-table .sticky-name { position: sticky; z-index: 1; text-align: left; }
+.month-table .sticky-rank { left: 0; min-width: 42px; }
+.month-table .sticky-name { left: 42px; min-width: 150px; box-shadow: 8px 0 10px rgba(0,0,0,0.25); }
+.month-table .sticky-name button { display: flex; gap: 8px; align-items: center; color: var(--text); font-size: 0.82rem; }
+.month-table .sticky-name small { display: block; color: var(--muted); font-size: 0.68rem; font-weight: 400; }
+.flag { width: 16px; height: 11px; border-radius: 1px; flex: none; }
+.aqi-pill {
+  display: inline-block;
+  min-width: 36px;
+  padding: 3px 7px;
+  border-radius: 8px;
+  font-family: var(--mono);
+  font-size: 0.75rem;
+  font-weight: 500;
+}
 .month-table td.miss { color: var(--muted); }
-.month-table tbody tr:nth-child(odd) { background: rgba(255, 255, 255, 0.02); }
 
 .weather {
   margin-top: 12px;

@@ -1511,6 +1511,8 @@
     }
     const scalePick = $("scale-pick");
     if (scalePick) scalePick.addEventListener("change", () => setScale(scalePick.value));
+    const monthScale = $("month-scale");
+    if (monthScale) monthScale.addEventListener("change", () => setScale(monthScale.value));
     const bubblePick = $("bubble-pick");
     if (bubblePick) {
       bubblePick.addEventListener("change", () => {
@@ -1795,6 +1797,8 @@
     });
     const pick = $("scale-pick");
     if (pick) pick.value = state.scale;
+    const monthScale = $("month-scale");
+    if (monthScale) monthScale.value = state.scale;
   }
 
   let weatherToken = 0;

@@ -221,19 +221,37 @@
 
     <section class="panel monthly-block" aria-labelledby="month-heading">
       <div class="section-head">
-        <h2 id="month-heading">Monthly average</h2>
-        <div class="switch" id="year-switch" role="radiogroup" aria-label="Year"></div>
+        <h2 id="month-heading">Standings</h2>
+        <div class="switch" role="group" aria-label="Standings list">
+          <button type="button" id="stand-cities" role="radio" aria-checked="true">Cities</button>
+          <button type="button" id="stand-states" role="radio" aria-checked="false">States</button>
+        </div>
       </div>
-      <p class="chart-note" id="month-note"></p>
-      <div class="table-scroll">
+      <div class="stand-controls">
+        <input id="month-search" type="search" placeholder="Search city or state" aria-label="Filter standings">
+        <label class="tool-select">
+          <span class="sr">Year</span>
+          <select id="month-year" aria-label="Year"></select>
+        </label>
+        <label class="tool-select">
+          <span class="sr">AQI scale</span>
+          <select id="month-scale" aria-label="AQI scale">
+            <option value="in">AQI (IN)</option>
+            <option value="us">AQI (US)</option>
+          </select>
+        </label>
+      </div>
+      <div class="stand-legend" id="stand-legend"></div>
+      <div class="table-scroll month-scroll">
         <table class="month-table">
-          <caption class="sr">Monthly Indian AQI by city. Blank months have no model record.</caption>
+          <caption class="sr">Monthly model AQI. Blank months have no record.</caption>
           <thead>
             <tr id="month-head"></tr>
           </thead>
           <tbody id="month-rows"></tbody>
         </table>
       </div>
+      <p class="chart-note" id="month-note">Monthly averages from the CAMS atmospheric model (~45 km grid); station readings may differ.</p>
     </section>
 
     <section class="panel health-block" aria-labelledby="health-heading">
