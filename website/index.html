@@ -22,7 +22,7 @@
   <meta name="twitter:image" content="https://abdu1hameed.github.io/AQI-Project/og-image.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Syne:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;700&family=IBM+Plex+Sans:wght@400;500;600&family=Syne:wght@500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
   <link rel="stylesheet" href="styles.css">
 </head>
@@ -34,10 +34,6 @@
       <p class="subtitle">India, Hyderabad in detail</p>
     </div>
     <div class="controls">
-      <div class="switch" role="radiogroup" aria-label="AQI scale">
-        <button type="button" data-scale="in" role="radio" aria-checked="true">AQI (IN)</button>
-        <button type="button" data-scale="us" role="radio" aria-checked="false">AQI (US)</button>
-      </div>
       <div class="switch" role="radiogroup" aria-label="Which day to show">
         <button type="button" id="mode-now" role="radio" aria-checked="true">Current</button>
         <button type="button" id="mode-past" role="radio" aria-checked="false">Past date</button>
@@ -57,53 +53,111 @@
 
   <main>
     <section class="workspace">
-      <div class="map-frame">
+      <div class="map-stage">
         <div id="map" role="region" aria-label="Map of Indian cities"></div>
+        <aside class="float-card open" id="float-card" aria-label="Selected reading">
+          <button type="button" class="sheet-handle" id="sheet-toggle" aria-expanded="true" aria-controls="card-body">
+            <span class="grip" aria-hidden="true"></span>
+            <span class="sr">Reading details</span>
+          </button>
+          <div class="card-body" id="card-body">
+            <div class="card-head">
+              <h2 class="map-title">Air Quality Map</h2>
+              <p class="status" id="status" aria-live="polite">Loading places</p>
+            </div>
+            <p class="place-line">
+              <svg class="pin" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2.5a6.2 6.2 0 0 0-6.2 6.2c0 4.6 6.2 12.8 6.2 12.8s6.2-8.2 6.2-12.8A6.2 6.2 0 0 0 12 2.5zm0 8.4a2.2 2.2 0 1 1 0-4.4 2.2 2.2 0 0 1 0 4.4z"/></svg>
+              <span>
+                <strong id="sel-kicker">Hyderabad</strong>
+                <small id="sel-state">Telangana</small>
+              </span>
+            </p>
+            <p class="aqi-kicker">Air Quality Index</p>
+            <div class="reading-top">
+              <p class="figure" id="sel-aqi">—</p>
+              <p class="pill" id="sel-pill">Waiting</p>
+            </div>
+            <p class="origin" id="sel-origin"></p>
+            <p class="health" id="health"></p>
+            <div id="breakdown"></div>
+            <div class="weather" id="weather" hidden>
+              <div class="weather-main">
+                <span class="weather-icon" id="weather-icon" aria-hidden="true"></span>
+                <p class="weather-temp" id="weather-temp">—</p>
+                <p class="weather-cond" id="weather-cond"></p>
+              </div>
+              <div class="weather-row">
+                <p><span>Humidity</span><strong id="weather-hum">—</strong></p>
+                <p><span>Wind Speed</span><strong id="weather-wind">—</strong></p>
+                <p><span>UV Index</span><strong id="weather-uv">—</strong></p>
+              </div>
+            </div>
+            <p class="trend-kicker">AQI Trend Last 24 hours</p>
+            <svg id="panel-trend" viewBox="0 0 260 64" role="img" aria-label="AQI over the last 24 hours"></svg>
+            <p class="meta" id="sel-meta"></p>
+          </div>
+        </aside>
+        <div class="map-search">
+          <form class="search" id="search-form" role="search" autocomplete="off">
+            <input id="search" type="search" placeholder="Search city, area or station" aria-label="Search city, area or station" aria-controls="search-list" aria-autocomplete="list">
+            <button type="button" class="locate" id="locate" aria-label="Locate me" title="Locate me">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="1.8"/><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" d="M12 2.5v3.2M12 18.3v3.2M2.5 12h3.2M18.3 12h3.2"/></svg>
+            </button>
+            <ul id="search-list" class="search-list" role="listbox" hidden></ul>
+          </form>
+          <label class="tool-select">
+            <span class="sr">Scale</span>
+            <select id="scale-pick" aria-label="AQI scale">
+              <option value="in">AQI (IN)</option>
+              <option value="us">AQI (US)</option>
+            </select>
+          </label>
+          <label class="tool-select">
+            <span class="sr">Bubble value</span>
+            <select id="bubble-pick" aria-label="What the bubbles show">
+              <option value="aqi">AQI</option>
+              <option value="pm25">PM2.5</option>
+              <option value="pm10">PM10</option>
+            </select>
+          </label>
+        </div>
+        <div class="map-dock" aria-label="Map tools">
+          <button type="button" class="dock on" id="heat-btn" aria-pressed="true" title="Haze">Heat</button>
+          <button type="button" class="dock" id="zoom-in" aria-label="Zoom in">+</button>
+          <button type="button" class="dock" id="zoom-out" aria-label="Zoom out">−</button>
+          <button type="button" class="dock" id="recenter" aria-label="Show all of India" title="Show all of India">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.7"/><path fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" d="M12 3.2v2.4M12 18.4v2.4M3.2 12h2.4M18.4 12h2.4"/></svg>
+          </button>
+        </div>
+        <div class="scalebar" id="scalebar" aria-hidden="true"></div>
         <div class="loadbar" id="loadbar" hidden>
           <p class="loadbar-text" id="loadbar-text">Loading live air data</p>
           <div class="loadbar-track" aria-hidden="true"><span id="loadbar-fill"></span></div>
           <p class="loadbar-count" id="loadbar-count"></p>
         </div>
       </div>
-      <aside class="rail" aria-label="Hyderabad reading, legend, and place table">
-        <p class="status" id="status" aria-live="polite">Loading places</p>
-        <article class="reading" id="selected" aria-live="polite">
-          <div class="reading-top">
-            <div>
-              <p class="kicker" id="sel-kicker">Hyderabad</p>
-              <p class="figure" id="sel-aqi">—</p>
-            </div>
-            <p class="pill" id="sel-pill">Waiting</p>
-          </div>
-          <p class="meta" id="sel-meta"></p>
-          <p class="origin" id="sel-origin"></p>
-          <p class="health" id="health"></p>
-          <div id="breakdown"></div>
-        </article>
-        <h2 class="rail-title">Bands</h2>
-        <ul class="legend" id="legend"></ul>
-        <div class="table-block">
-          <div class="table-head">
-            <h2 id="table-heading">Places</h2>
-            <p id="table-count"></p>
-          </div>
-          <div class="table-scroll">
-            <table>
-              <caption class="sr">Air quality by place. Choose a column to sort.</caption>
-              <thead>
-                <tr>
-                  <th scope="col"><button type="button" data-sort="name">Place</button></th>
-                  <th scope="col"><button type="button" data-sort="aqi">AQI</button></th>
-                  <th scope="col"><button type="button" data-sort="category">Category</button></th>
-                  <th scope="col"><button type="button" data-sort="dominant">Pollutant</button></th>
-                </tr>
-              </thead>
-              <tbody id="rows"></tbody>
-            </table>
-          </div>
-        </div>
-        <p class="note" id="source-note"></p>
-      </aside>
+    </section>
+
+    <section class="panel places-block" aria-labelledby="table-heading">
+      <div class="table-head">
+        <h2 id="table-heading">Places</h2>
+        <p id="table-count"></p>
+      </div>
+      <div class="table-scroll">
+        <table>
+          <caption class="sr">Air quality by place. Choose a column to sort.</caption>
+          <thead>
+            <tr>
+              <th scope="col"><button type="button" data-sort="name">Place</button></th>
+              <th scope="col"><button type="button" data-sort="aqi">AQI</button></th>
+              <th scope="col"><button type="button" data-sort="category">Category</button></th>
+              <th scope="col"><button type="button" data-sort="dominant">Pollutant</button></th>
+            </tr>
+          </thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+      <p class="note" id="source-note"></p>
     </section>
 
     <section class="panel areas-block" aria-labelledby="areas-heading">

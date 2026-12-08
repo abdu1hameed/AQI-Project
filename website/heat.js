@@ -168,7 +168,7 @@ const Heat = (() => {
     ctx.clearRect(0, 0, size.x, size.y);
     if (!on || !points.length) return;
     const { step, cols, rows, values } = field;
-    ctx.globalAlpha = narrow() ? 0.28 : 0.4;
+    ctx.globalAlpha = narrow() ? 0.16 : 0.22;
     for (let row = 0; row < rows; row += 1) {
       for (let col = 0; col < cols; col += 1) {
         const aqi = values[row * cols + col];
@@ -224,11 +224,11 @@ const Heat = (() => {
     const tile = 384;
     const x0 = -((offset % tile) + tile) % tile;
     const y0 = -(((offset * 0.35) % tile) + tile) % tile;
-    ctx.globalAlpha = narrow() ? 0.22 : 0.5;
+    ctx.globalAlpha = narrow() ? 0.12 : 0.22;
     for (let y = y0 - tile; y < size.y; y += tile) {
       for (let x = x0 - tile; x < size.x; x += tile) ctx.drawImage(fogTile, x, y);
     }
-    ctx.globalAlpha = narrow() ? 0.12 : 0.28;
+    ctx.globalAlpha = narrow() ? 0.08 : 0.14;
     const x1 = -(((offset * 0.55 + 90) % tile) + tile) % tile;
     const y1 = -(((offset * -0.25) % tile) + tile) % tile;
     for (let y = y1 - tile; y < size.y; y += tile) {
@@ -269,25 +269,6 @@ const Heat = (() => {
     fogCanvas.style.position = "absolute";
     pane.appendChild(colorCanvas);
     pane.appendChild(fogCanvas);
-    const Control = L.Control.extend({
-      onAdd() {
-        button = L.DomUtil.create("button", "heat-toggle on");
-        button.type = "button";
-        button.textContent = "Heat";
-        button.title = "Regional haze";
-        button.setAttribute("aria-pressed", "true");
-        L.DomEvent.disableClickPropagation(button);
-        L.DomEvent.on(button, "click", (event) => {
-          L.DomEvent.stop(event);
-          on = !on;
-          button.setAttribute("aria-pressed", on ? "true" : "false");
-          button.classList.toggle("on", on);
-          redraw();
-        });
-        return button;
-      },
-    });
-    map.addControl(new Control({ position: "topright" }));
     map.on("moveend zoomend resize", schedule);
     fetch("data/india_states.geojson")
       .then((response) => response.json())
@@ -304,5 +285,15 @@ const Heat = (() => {
     schedule();
   }
 
-  return { attach, setPoints };
+  function toggle() {
+    on = !on;
+    if (button) {
+      button.setAttribute("aria-pressed", on ? "true" : "false");
+      button.classList.toggle("on", on);
+    }
+    redraw();
+    return on;
+  }
+
+  return { attach, setPoints, toggle, isOn() { return on; } };
 })();

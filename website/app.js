@@ -38,6 +38,7 @@
     areaPayloads: new Map(),
     hourlyDual: new Map(),
     scale: "in",
+    bubble: "aqi",
     areasPromise: null,
   };
 
@@ -192,6 +193,7 @@
       scrollWheelZoom: true,
       zoomSnap: 0,
       zoomDelta: 1,
+      zoomControl: false,
       maxBoundsViscosity: 1,
     }).setView([22.8, 79.5], 5);
     tiles().addTo(state.indiaMap);
@@ -206,40 +208,35 @@
       const key = placeKey(place);
       const latlng = [place.latitude, place.longitude];
       bounds.push(latlng);
-      const marker = L.circleMarker(latlng, markerStyle(null))
+      const marker = L.marker(latlng, { icon: bubbleIcon(null), keyboard: true, title: shortName(place) })
         .addTo(state.indiaMap)
-        .bindPopup("")
+        .bindTooltip(shortName(place), { direction: "top", offset: [0, -18], className: "pin-label" })
         .on("click", () => select(key, false));
       state.indiaMarkers.set(key, marker);
-      if (place.place_type === "city") {
-        attachLabel(marker, place.place_name, state.indiaMap, 6);
-      }
       if (place.place_type === "hyderabad_station") {
         hydBounds.push(latlng);
-        const hydMarker = L.circleMarker(latlng, markerStyle(null))
+        const hydMarker = L.marker(latlng, { icon: bubbleIcon(null), keyboard: true, title: shortName(place) })
           .addTo(state.hydMap)
-          .bindPopup("")
+          .bindTooltip(shortName(place), { direction: "top", offset: [0, -18], className: "pin-label" })
           .on("click", () => select(key, false));
         state.hydMarkers.set(key, hydMarker);
-        const placed = {
-          TG001: ["Bollaram", "top", [0, -8]],
-          TG002: ["Central Univ.", "left", [-8, 0]],
-          TG003: ["ICRISAT", "top", [8, -10]],
-          TG004: ["Pashamylaram", "left", [-8, 6]],
-          TG005: ["Sanathnagar", "right", [8, 0]],
-          TG006: ["Zoo Park", "bottom", [0, 10]],
-        }[place.station_id];
-        attachLabel(hydMarker, placed[0], state.hydMap, 8, placed[1], placed[2]);
       }
     });
     state.hydMap.fitBounds(hydBounds, { padding: [48, 48] });
     Heat.attach(state.indiaMap);
-    state.indiaMap.on("zoomend moveend", syncAreaVisibility);
+    state.indiaMap.on("zoomend moveend", () => {
+      layoutBubbles();
+      paintZoomButtons();
+    });
     applyIndiaFrame(true);
+    layoutBubbles();
+    paintZoomButtons();
     setTimeout(() => {
       state.indiaMap.invalidateSize();
       state.hydMap.invalidateSize();
       applyIndiaFrame(true);
+      layoutBubbles();
+      paintZoomButtons();
     }, 60);
   }
 
@@ -300,100 +297,228 @@
     map.whenReady(() => setTimeout(apply, 0));
   }
 
+  function bubbleFill(category) {
+    if (!category) return { color: "#6e6a64", ink: "#fff" };
+    if (category === "Severe" || category === "Hazardous") return { color: "#5c1024", ink: "#fff" };
+    const style = AQI.bandStyle(category);
+    const hex = style.color.replace("#", "");
+    const red = parseInt(hex.slice(0, 2), 16);
+    const green = parseInt(hex.slice(2, 4), 16);
+    const blue = parseInt(hex.slice(4, 6), 16);
+    const lum = 0.2126 * red + 0.7152 * green + 0.0722 * blue;
+    if (lum > 165) {
+      return {
+        color: `rgb(${Math.round(red * 0.7)},${Math.round(green * 0.7)},${Math.round(blue * 0.55)})`,
+        ink: "#fff",
+      };
+    }
+    return { color: style.color, ink: "#fff" };
+  }
+
+  function bubbleParts(reading) {
+    if (state.bubble === "pm25" || state.bubble === "pm10") {
+      const name = state.bubble === "pm25" ? "PM2.5" : "PM10";
+      const row = reading && reading.pollutants && reading.pollutants.find((item) => item.name === name);
+      if (!row || row.value == null) return { text: "–", ...bubbleFill(null) };
+      const text = row.value >= 100 ? String(Math.round(row.value)) : row.value.toFixed(1);
+      return { text, ...bubbleFill(row.sub == null ? null : AQI.categoryFor(row.sub)) };
+    }
+    if (!reading || reading.aqi == null) return { text: "–", ...bubbleFill(null) };
+    return { text: formatAqi(reading.aqi), ...bubbleFill(reading.category) };
+  }
+
+  function bubbleIcon(reading, small, picked) {
+    const parts = bubbleParts(reading);
+    const size = small ? 32 : (parts.text.length >= 4 ? 46 : 40);
+    return L.divIcon({
+      className: "bubble-wrap",
+      html: `<span class="bubble${picked ? " picked" : ""}" style="background:${parts.color};color:${parts.ink};font-size:${parts.text.length >= 4 ? 10 : 12}px">${esc(parts.text)}</span>`,
+      iconSize: [size, size],
+      iconAnchor: [size / 2, size / 2],
+    });
+  }
+
+  function isCapital(place) {
+    return Boolean(place && (place.capital || (typeof Panels !== "undefined" && Panels.CAPITALS.some((row) => row[1] === place.place_name))));
+  }
+
   function updateMarkers() {
     state.locations.forEach((place) => {
       const key = placeKey(place);
       const reading = readingOf(place);
-      const category = reading && reading.aqi != null ? reading.category : null;
-      const style = markerStyle(category);
-      const html = popupHtml(place, reading);
+      const picked = !state.areaFocus && key === state.selected;
+      const icon = bubbleIcon(reading, false, picked);
       const india = state.indiaMarkers.get(key);
-      india.setStyle(style);
-      india.setPopupContent(html);
+      if (india) india.setIcon(icon);
       const hyd = state.hydMarkers.get(key);
-      if (hyd) {
-        hyd.setStyle({ ...style, radius: category ? 12 : 8 });
-        hyd.setPopupContent(html);
-      }
+      if (hyd) hyd.setIcon(bubbleIcon(reading, false, picked));
     });
+    state.areaMarkers.forEach(({ key, marker }) => {
+      const reading = state.areaReadings.get(key);
+      const picked = state.areaFocus && state.areaFocus.key === key;
+      marker.setIcon(bubbleIcon(reading, true, picked));
+    });
+    layoutBubbles();
+  }
+
+  function layoutBubbles() {
+    const map = state.indiaMap;
+    if (!map) return;
+    const zoom = map.getZoom();
+    const bounds = map.getBounds();
+    const gap = zoom < 6 ? 38 : zoom < 8 ? 30 : 22;
+    const items = [];
+    state.locations.forEach((place) => {
+      const key = placeKey(place);
+      const marker = state.indiaMarkers.get(key);
+      if (!marker) return;
+      let priority = 3;
+      if (!state.areaFocus && key === state.selected) priority = 0;
+      else if (isCapital(place)) priority = 1;
+      else if (place.place_type === "city") priority = 2;
+      items.push({ marker, priority, show: bounds.contains(marker.getLatLng()) });
+    });
+    state.areaMarkers.forEach((item) => {
+      const show = zoom >= 9 && bounds.contains(item.marker.getLatLng());
+      const priority = state.areaFocus && state.areaFocus.key === item.key ? 0 : 4;
+      items.push({ marker: item.marker, priority, show });
+    });
+    items.sort((a, b) => a.priority - b.priority);
+    const kept = [];
+    items.forEach((item) => {
+      const point = map.latLngToContainerPoint(item.marker.getLatLng());
+      const crowded = item.show && kept.some((other) => {
+        const dx = other.x - point.x;
+        const dy = other.y - point.y;
+        return dx * dx + dy * dy < gap * gap;
+      });
+      if (!item.show || (crowded && item.priority > 0)) {
+        if (map.hasLayer(item.marker)) item.marker.remove();
+        return;
+      }
+      kept.push(point);
+      if (!map.hasLayer(item.marker)) item.marker.addTo(map);
+      item.marker.setZIndexOffset(500 - item.priority * 50);
+    });
+  }
+
+  function paintZoomButtons() {
+    const button = $("zoom-out");
+    const map = state.indiaMap;
+    if (!button || !map) return;
+    const atMin = map.getZoom() <= map.getMinZoom() + 0.001;
+    button.disabled = atMin;
+    button.setAttribute("aria-disabled", atMin ? "true" : "false");
   }
 
   function renderLegend() {
-    const counts = new Map(AQI.bands().map((band) => [band.name, 0]));
-    let empty = 0;
-    state.locations.forEach((place) => {
-      const reading = readingOf(place);
-      if (reading && reading.category && reading.aqi != null && counts.has(reading.category)) {
-        counts.set(reading.category, counts.get(reading.category) + 1);
-      } else empty += 1;
-    });
-    const rows = AQI.bands().map((band) => `
-      <li>
-        <span class="swatch" style="background:${band.color}"></span>
-        <span>${band.name} <span class="range">${band.range}</span></span>
-        <span class="count">${counts.get(band.name)}</span>
-      </li>`).join("");
-    const missing = empty
-      ? `<li><span class="swatch" style="background:${AQI.EMPTY.color}"></span><span>No reading</span><span class="count">${empty}</span></li>`
-      : "";
-    $("legend").innerHTML = rows + missing;
+    const bar = $("scalebar");
+    if (!bar) return;
+    const us = AQI.getScale() === "us";
+    const stops = us
+      ? [[0, "#3d9a40"], [50, "#c6b423"], [100, "#ff7e00"], [150, "#d31414"], [200, "#8f3f97"], [300, "#5c1024"], [500, "#5c1024"]]
+      : [[0, "#5c9a78"], [50, "#8aa35a"], [100, "#c4a15a"], [200, "#c4845a"], [300, "#b85c66"], [400, "#5c1024"], [500, "#5c1024"]];
+    const labels = us
+      ? [["0", 0], ["50", 50], ["100", 100], ["150", 150], ["200", 200], ["300", 300], ["301+", 500]]
+      : [["0", 0], ["50", 50], ["100", 100], ["200", 200], ["300", 300], ["400", 400], ["401+", 500]];
+    const gradient = stops.map(([value, color]) => `${color} ${(value / 500) * 100}%`).join(", ");
+    bar.innerHTML = `<div class="scalebar-fill" style="background:linear-gradient(90deg, ${gradient})"></div>
+      <div class="scalebar-labels">${labels.map(([label]) => `<span>${label}</span>`).join("")}</div>`;
   }
 
-  function fillSelected(title, reading) {
+  function shortCategory(name) {
+    if (name === "Unhealthy for Sensitive Groups") return "Unhealthy for Sensitive";
+    return name;
+  }
+
+  function fillSelected(title, reading, trendCity) {
     $("sel-kicker").textContent = title;
     const figure = $("sel-aqi");
-    figure.classList.add("dim");
     const value = reading && reading.aqi != null ? formatAqi(reading.aqi) : "—";
     const category = reading && reading.category ? reading.category : (state.loading ? "Loading" : "No reading");
-    window.requestAnimationFrame(() => {
-      figure.textContent = value;
-      figure.classList.remove("dim");
-    });
+    figure.textContent = value;
+    figure.style.color = reading && reading.aqi != null ? AQI.bandStyle(reading.category).color : "";
+    figure.style.textShadow = "none";
     const pill = $("sel-pill");
-    pill.textContent = category;
+    pill.textContent = shortCategory(category);
     paintDot(pill, reading && reading.aqi != null ? reading.category : null);
-    figure.style.color = "";
-    figure.style.textShadow = "";
-    const bits = [];
-    if (reading && reading.dominant) bits.push(reading.dominant);
-    if (reading && reading.when) bits.push(reading.when);
-    if (reading && reading.note && reading.aqi == null) bits.push(reading.note);
-    $("sel-meta").textContent = bits.join("\n");
+    $("sel-meta").textContent = reading && reading.when ? reading.when : (reading && reading.note && reading.aqi == null ? reading.note : "");
     $("sel-origin").textContent = originLabel(reading);
     renderBreakdown(reading);
     $("health").textContent = reading && reading.category ? (HEALTH[reading.category] || "") : "";
+    drawPanelTrend(trendCity, reading && reading.category);
+  }
+
+  function drawPanelTrend(cityName, category) {
+    const svg = $("panel-trend");
+    if (!svg) return;
+    const series = ((cityName && state.hourly.get(cityName)) || []).slice(-24);
+    if (series.length < 2) {
+      svg.innerHTML = "";
+      return;
+    }
+    const width = 260;
+    const height = 64;
+    const pad = 6;
+    const min = Math.min(...series.map((point) => point.aqi));
+    const max = Math.max(...series.map((point) => point.aqi));
+    const span = max - min || 1;
+    const line = series.map((point, index) => {
+      const x = pad + (index / (series.length - 1)) * (width - pad * 2);
+      const y = height - pad - ((point.aqi - min) / span) * (height - pad * 2);
+      return `${index ? "L" : "M"}${x.toFixed(1)},${y.toFixed(1)}`;
+    }).join(" ");
+    const color = category ? AQI.bandStyle(category).color : "#c8c4bc";
+    svg.innerHTML = `<path d="${line}" fill="none" stroke="${color}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"></path>`;
   }
 
   function renderSelected() {
     if (state.areaFocus) {
-      fillSelected(`${state.areaFocus.name}, ${state.areaFocus.city}`, state.areaReadings.get(state.areaFocus.key));
+      let area = null;
+      const list = state.areas && state.areas.cities[state.areaFocus.city];
+      if (list) area = list.find((item) => `${state.areaFocus.city}|${item.match}` === state.areaFocus.key);
+      const reading = state.areaReadings.get(state.areaFocus.key);
+      const stateName = typeof Panels !== "undefined" ? (Panels.STATES[state.areaFocus.city] || "") : "";
+      $("sel-state").textContent = stateName ? `${state.areaFocus.city}, ${stateName}` : state.areaFocus.city;
+      fillSelected(state.areaFocus.name, reading, state.areaFocus.city);
+      if (area) requestWeather(area.latitude, area.longitude, pm25Of(reading));
       return;
     }
     const place = state.locations.find((item) => placeKey(item) === state.selected) || state.locations.find((item) => item.place_name === "Hyderabad");
     if (!place) return;
     const reading = readingOf(place);
-    fillSelected(place.station_id ? `${place.station_id} · ${shortName(place)}` : place.place_name, reading);
+    const stateName = place.place_type === "city"
+      ? ((typeof Panels !== "undefined" && Panels.STATES[place.place_name]) || "")
+      : "Telangana";
+    $("sel-state").textContent = stateName;
+    const title = place.station_id ? shortName(place) : place.place_name;
+    const trendCity = place.place_type === "city" ? place.place_name : "Hyderabad";
+    fillSelected(title, reading, trendCity);
+    requestWeather(place.latitude, place.longitude, pm25Of(reading));
+  }
+
+  function pm25Of(reading) {
+    const row = reading && reading.pollutants && reading.pollutants.find((item) => item.name === "PM2.5");
+    return row ? row.value : null;
   }
 
   function renderBreakdown(reading) {
     const box = $("breakdown");
-    const rows = reading && reading.pollutants ? reading.pollutants.filter((row) => row.value != null && row.sub != null) : [];
-    if (!rows.length) {
-      box.innerHTML = "";
-      return;
-    }
-    const headline = rows.filter((row) => !row.model);
-    const peak = Math.max(...(headline.length ? headline : rows).map((row) => row.sub));
-    box.innerHTML = rows.map((row) => {
-      const width = peak > 0 ? Math.max(4, Math.min(100, Math.round((row.sub / peak) * 100))) : 0;
-      const style = AQI.bandStyle(AQI.categoryFor(row.sub));
-      const digits = row.unit === "mg/m³" ? 2 : 1;
-      const color = row.model ? "#6e6a64" : style.color;
-      const note = row.model ? ` <span class="pol-note">model</span>` : "";
+    const order = ["PM2.5", "PM10", "CO", "SO2", "NO2", "O3"];
+    const byName = new Map((reading && reading.pollutants ? reading.pollutants : []).map((row) => [row.name, row]));
+    box.innerHTML = order.map((name) => {
+      const row = byName.get(name);
+      const has = row && row.value != null;
+      const width = has && row.sub != null ? Math.max(4, Math.min(100, Math.round((row.sub / 500) * 100))) : 0;
+      const style = has && row.sub != null ? AQI.bandStyle(AQI.categoryFor(row.sub)) : AQI.EMPTY;
+      const digits = row && row.unit === "mg/m³" ? 2 : 1;
+      const color = row && row.model ? "#6e6a64" : style.color;
+      const value = has ? `${row.value.toFixed(digits)} ${row.unit}` : "—";
+      const note = row && row.model ? ` <span class="pol-note">model</span>` : "";
       return `<div class="pol">
-        <span class="pol-name">${esc(row.name)}${note}</span>
+        <span class="pol-name">${esc(name)}${note}</span>
         <span class="pol-track"><span style="width:${width}%;background:${color}"></span></span>
-        <span class="pol-val">${row.value.toFixed(digits)} ${esc(row.unit)}</span>
+        <span class="pol-val">${esc(value)}</span>
       </div>`;
     }).join("");
   }
@@ -1275,9 +1400,138 @@
       if (state.indiaMap) {
         state.indiaMap.invalidateSize();
         applyIndiaFrame(false);
+        layoutBubbles();
+        paintZoomButtons();
       }
       if (state.hydMap) state.hydMap.invalidateSize();
     });
+    const sheet = $("sheet-toggle");
+    if (sheet) {
+      sheet.addEventListener("click", () => {
+        const card = $("float-card");
+        const open = card.classList.toggle("open");
+        sheet.setAttribute("aria-expanded", open ? "true" : "false");
+      });
+    }
+    const search = $("search");
+    const searchList = $("search-list");
+    let searchHits = [];
+    let searchIndex = -1;
+    const paintSearch = () => {
+      searchList.innerHTML = searchHits.map((row, index) => `<li><button type="button" role="option" data-search="${index}" aria-selected="${index === searchIndex ? "true" : "false"}">${esc(row.label)}<small>${esc(row.hint)}</small></button></li>`).join("");
+    };
+    const catalog = () => {
+      const rows = [];
+      state.locations.forEach((place) => {
+        rows.push({
+          label: place.place_type === "city" ? place.place_name : shortName(place),
+          hint: place.place_type === "city" ? ((typeof Panels !== "undefined" && Panels.STATES[place.place_name]) || "City") : `${place.station_id} · station`,
+          lat: place.latitude,
+          lon: place.longitude,
+          go: () => select(placeKey(place), true),
+        });
+      });
+      if (state.areas) {
+        Object.entries(state.areas.cities).forEach(([city, list]) => {
+          list.forEach((area) => {
+            rows.push({
+              label: area.name,
+              hint: `${city} · area`,
+              lat: area.latitude,
+              lon: area.longitude,
+              go: () => focusArea(`${city}|${area.match}`),
+            });
+          });
+        });
+      }
+      return rows;
+    };
+    if (search) {
+      search.addEventListener("input", () => {
+        const query = search.value.trim().toLowerCase();
+        if (!query) {
+          searchList.hidden = true;
+          searchHits = [];
+          return;
+        }
+        searchHits = catalog().filter((row) => `${row.label} ${row.hint}`.toLowerCase().includes(query)).slice(0, 8);
+        searchIndex = searchHits.length ? 0 : -1;
+        searchList.hidden = !searchHits.length;
+        paintSearch();
+      });
+      search.addEventListener("keydown", (event) => {
+        if (event.key === "ArrowDown" && searchHits.length) {
+          event.preventDefault();
+          searchIndex = Math.min(searchHits.length - 1, searchIndex + 1);
+          paintSearch();
+        } else if (event.key === "ArrowUp" && searchHits.length) {
+          event.preventDefault();
+          searchIndex = Math.max(0, searchIndex - 1);
+          paintSearch();
+        } else if (event.key === "Enter") {
+          event.preventDefault();
+          if (searchHits[searchIndex]) {
+            search.value = searchHits[searchIndex].label;
+            searchList.hidden = true;
+            searchHits[searchIndex].go();
+          }
+        } else if (event.key === "Escape") searchList.hidden = true;
+      });
+      $("search-form").addEventListener("submit", (event) => event.preventDefault());
+      searchList.addEventListener("click", (event) => {
+        const button = event.target.closest("[data-search]");
+        if (!button) return;
+        const row = searchHits[Number(button.dataset.search)];
+        if (!row) return;
+        search.value = row.label;
+        searchList.hidden = true;
+        row.go();
+      });
+    }
+    const locate = $("locate");
+    if (locate) {
+      locate.addEventListener("click", () => {
+        if (!navigator.geolocation) {
+          setBanner("Location is not available in this browser.");
+          return;
+        }
+        navigator.geolocation.getCurrentPosition((position) => {
+          let best = null;
+          let bestKm = Infinity;
+          catalog().forEach((row) => {
+            const distance = kmBetween(position.coords.latitude, position.coords.longitude, row.lat, row.lon);
+            if (distance < bestKm) {
+              bestKm = distance;
+              best = row;
+            }
+          });
+          if (best) best.go();
+        }, () => setBanner("The browser did not share a location."));
+      });
+    }
+    const scalePick = $("scale-pick");
+    if (scalePick) scalePick.addEventListener("change", () => setScale(scalePick.value));
+    const bubblePick = $("bubble-pick");
+    if (bubblePick) {
+      bubblePick.addEventListener("change", () => {
+        state.bubble = bubblePick.value;
+        updateMarkers();
+      });
+    }
+    const heatButton = $("heat-btn");
+    if (heatButton) {
+      heatButton.addEventListener("click", () => {
+        const on = typeof Heat !== "undefined" ? Heat.toggle() : true;
+        heatButton.setAttribute("aria-pressed", on ? "true" : "false");
+        heatButton.classList.toggle("on", on);
+      });
+    }
+    const zoomIn = $("zoom-in");
+    const zoomOut = $("zoom-out");
+    if (zoomIn) zoomIn.addEventListener("click", () => state.indiaMap && state.indiaMap.zoomIn());
+    if (zoomOut) zoomOut.addEventListener("click", () => state.indiaMap && state.indiaMap.zoomOut());
+    const recenter = $("recenter");
+    if (recenter) recenter.addEventListener("click", () => applyIndiaFrame(true));
     document.body.addEventListener("click", (event) => {
       const keyHolder = event.target.closest("[data-key]");
       if (keyHolder && keyHolder.dataset.key) select(keyHolder.dataset.key, true);
@@ -1375,25 +1629,16 @@
   }
 
   function paintAreaMarkers() {
-    state.areaMarkers.forEach(({ key, area, marker }) => {
+    state.areaMarkers.forEach(({ key, marker }) => {
       const reading = state.areaReadings.get(key);
-      const category = reading && reading.aqi != null ? reading.category : null;
-      const style = markerStyle(category);
-      marker.setStyle({ ...style, radius: 6 });
-      marker.setPopupContent(areaPopup(area, reading));
+      const picked = state.areaFocus && state.areaFocus.key === key;
+      marker.setIcon(bubbleIcon(reading, true, picked));
     });
+    layoutBubbles();
   }
 
   function syncAreaVisibility() {
-    if (!state.indiaMap) return;
-    const zoom = state.indiaMap.getZoom();
-    const bounds = state.indiaMap.getBounds();
-    state.areaMarkers.forEach(({ marker }) => {
-      const show = zoom >= 9 && bounds.contains(marker.getLatLng());
-      const onMap = state.indiaMap.hasLayer(marker);
-      if (show && !onMap) marker.addTo(state.indiaMap);
-      if (!show && onMap) marker.remove();
-    });
+    layoutBubbles();
   }
 
   function buildAreaMarkers() {
@@ -1403,11 +1648,9 @@
         const close = state.locations.some((place) => kmBetween(place.latitude, place.longitude, area.latitude, area.longitude) < 0.4);
         if (close) return;
         const key = `${city}|${area.match}`;
-        const marker = L.circleMarker([area.latitude, area.longitude], markerStyle(null))
-          .bindPopup("")
+        const marker = L.marker([area.latitude, area.longitude], { icon: bubbleIcon(null, true), keyboard: true, title: area.name })
+          .bindTooltip(area.name, { direction: "top", offset: [0, -14], className: "pin-label" })
           .on("click", () => focusArea(key));
-        marker.setStyle({ radius: 6 });
-        attachLabel(marker, area.name, state.indiaMap, 10, "right", [8, 0]);
         state.areaMarkers.push({ key, city, area, marker });
       });
     });
@@ -1550,6 +1793,100 @@
     document.querySelectorAll("[data-scale]").forEach((button) => {
       button.setAttribute("aria-checked", button.dataset.scale === state.scale ? "true" : "false");
     });
+    const pick = $("scale-pick");
+    if (pick) pick.value = state.scale;
+  }
+
+  let weatherToken = 0;
+  let weatherPoint = "";
+  let weatherCurrent = null;
+
+  function weatherKey(lat, lon) {
+    return `${Number(lat).toFixed(2)},${Number(lon).toFixed(2)}`;
+  }
+
+  function weatherCondition(code, pm25) {
+    const value = Number(code);
+    if (value >= 95) return "Thunderstorm";
+    if ((value >= 51 && value <= 67) || (value >= 80 && value <= 82)) return "Rain";
+    if (value === 45 || value === 48) return "Fog";
+    if (value >= 71 && value <= 77) return "Snow";
+    if (pm25 != null && pm25 >= 150) return "Smoky haze";
+    if (pm25 != null && pm25 >= 75 && value <= 3) return "Haze";
+    if (value === 0) return "Clear";
+    if (value === 1 || value === 2) return "Partly cloudy";
+    return "Cloudy";
+  }
+
+  function weatherIcon(condition, day) {
+    const sun = `<circle cx="16" cy="16" r="5" fill="currentColor"/><g stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M16 3v3M16 26v3M3 16h3M26 16h3M6.4 6.4l2.1 2.1M23.5 23.5l2.1 2.1M25.6 6.4l-2.1 2.1M8.5 23.5l-2.1 2.1"/></g>`;
+    const moon = `<path fill="currentColor" d="M18 4.5a8.5 8.5 0 1 0 7.2 12.8A7.2 7.2 0 1 1 18 4.5z"/>`;
+    const cloud = `<path fill="currentColor" d="M10 22h11.2a4.3 4.3 0 0 0 .4-8.6 5.6 5.6 0 0 0-10.7-1.5A3.8 3.8 0 0 0 10 22z"/>`;
+    const haze = `<g stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M6 12h20M8 16h16M6 20h18"/></g>`;
+    const fog = `<g stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M5 11h16M8 15h18M5 19h14M9 23h12"/></g>`;
+    const rain = `${cloud}<g stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M11 25l-1 3M16 25l-1 3M21 25l-1 3"/></g>`;
+    const storm = `${cloud}<path fill="currentColor" d="M15 22l-2 5h3l-1.4 4 5-6h-3l2-3z"/>`;
+    const snow = `${cloud}<g fill="currentColor"><circle cx="11" cy="26" r="1.1"/><circle cx="16" cy="27.5" r="1.1"/><circle cx="21" cy="26" r="1.1"/></g>`;
+    let body = cloud;
+    if (condition === "Clear") body = day ? sun : moon;
+    else if (condition === "Partly cloudy") body = `${day ? sun : moon}${cloud}`;
+    else if (condition === "Haze" || condition === "Smoky haze") body = haze;
+    else if (condition === "Fog") body = fog;
+    else if (condition === "Rain") body = rain;
+    else if (condition === "Thunderstorm") body = storm;
+    else if (condition === "Snow") body = snow;
+    return `<svg viewBox="0 0 32 32">${body}</svg>`;
+  }
+
+  function paintWeather(current, pm25) {
+    const box = $("weather");
+    if (!box || !current) return;
+    const condition = weatherCondition(current.weather_code, pm25);
+    $("weather-icon").innerHTML = weatherIcon(condition, current.is_day !== 0);
+    const temp = current.temperature_2m;
+    $("weather-temp").textContent = temp == null ? "—" : `${Math.round(temp)} °C`;
+    $("weather-cond").textContent = condition;
+    $("weather-hum").textContent = current.relative_humidity_2m == null ? "—" : `${Math.round(current.relative_humidity_2m)} %`;
+    $("weather-wind").textContent = current.wind_speed_10m == null ? "—" : `${Number(current.wind_speed_10m).toFixed(1)} km/h`;
+    $("weather-uv").textContent = current.uv_index == null ? "—" : String(Math.round(current.uv_index));
+    box.hidden = false;
+  }
+
+  function requestWeather(lat, lon, pm25) {
+    if (lat == null || lon == null) return;
+    const key = weatherKey(lat, lon);
+    if (weatherPoint === key && weatherCurrent) {
+      paintWeather(weatherCurrent, pm25);
+      return;
+    }
+    weatherPoint = key;
+    const token = ++weatherToken;
+    let cached = null;
+    try {
+      const all = JSON.parse(sessionStorage.getItem("aqi-weather-v1") || "{}");
+      const row = all[key];
+      if (row && Date.now() - row.savedAt < LIVE_CACHE_TTL) cached = row.data;
+    } catch (error) { /* ignore */ }
+    if (cached) {
+      weatherCurrent = cached;
+      paintWeather(cached, pm25);
+      return;
+    }
+    const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,relative_humidity_2m,wind_speed_10m,uv_index,weather_code,is_day&timezone=auto`;
+    fetchModel(url).then((payloads) => {
+      if (token !== weatherToken) return;
+      const current = payloads[0] && payloads[0].current;
+      if (!current) return;
+      weatherCurrent = current;
+      try {
+        const all = JSON.parse(sessionStorage.getItem("aqi-weather-v1") || "{}");
+        all[key] = { savedAt: Date.now(), data: current };
+        sessionStorage.setItem("aqi-weather-v1", JSON.stringify(all));
+      } catch (error) { /* quota */ }
+      paintWeather(current, pm25);
+    }).catch(() => {
+      if (token === weatherToken) $("weather").hidden = true;
+    });
   }
 
   function setScale(next) {
@@ -1666,6 +2003,8 @@
       state.scale = initialScale;
       AQI.setScale(initialScale);
       paintScaleButtons();
+      const bubblePick = $("bubble-pick");
+      if (bubblePick) state.bubble = bubblePick.value;
       Panels.mount({
         refresh: refreshPanels,
         onDay: openDay,
