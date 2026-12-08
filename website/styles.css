@@ -60,11 +60,23 @@ h1, h2, h3 { margin: 0; font-weight: 700; font-family: var(--display); letter-sp
 }
 
 h1 { font-size: 1.7rem; font-weight: 800; }
-.subtitle { margin: 2px 0 0; color: var(--muted); font-size: 0.82rem; font-family: var(--sans); letter-spacing: 0; font-weight: 400; }
+.brand h1 {
+  margin: 0;
+  font-family: "Unbounded", var(--display);
+  font-weight: 700;
+  font-size: 1.45rem;
+  letter-spacing: 0.14em;
+  line-height: 1;
+  text-transform: uppercase;
+  background: linear-gradient(100deg, #f4f0e8 10%, #d7c4a2 48%, #8aa35a 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
 
 .controls {
   display: flex;
-  align-items: flex-end;
+  align-items: center;
   gap: 8px;
 }
 

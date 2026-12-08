@@ -1,6 +1,6 @@
-# AQI Project
+# Nexora
 
-Air quality for Indian cities, with Hyderabad in more detail. The site shows a live model estimate, a past date, and monthly standings. It does not forecast, and it does not use a machine-learning model.
+Nexora — live air quality across India. The site shows a live model estimate, a past date, and monthly standings. It does not forecast, and it does not use a machine-learning model.
 
 Live site (placeholder until GitHub Pages is switched on): [abdu1hameed.github.io/AQI-Project](https://abdu1hameed.github.io/AQI-Project/)
 
