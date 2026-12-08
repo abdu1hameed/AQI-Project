@@ -322,10 +322,8 @@
     const pill = $("sel-pill");
     pill.textContent = category;
     paintDot(pill, reading && reading.aqi != null ? reading.category : null);
-    const glow = reading && reading.aqi != null ? AQI.bandStyle(reading.category) : null;
-    figure.style.color = glow ? glow.color : "var(--text)";
-    figure.style.textShadow = glow ? `0 0 28px ${glow.color}, 0 0 6px ${glow.color}` : "none";
-    $("selected").style.setProperty("--glow", glow ? glow.color : "transparent");
+    figure.style.color = "";
+    figure.style.textShadow = "";
     const bits = [];
     if (reading && reading.dominant) bits.push(reading.dominant);
     if (reading && reading.when) bits.push(reading.when);
