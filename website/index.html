@@ -51,6 +51,7 @@
   <p class="banner" id="banner" role="status" hidden></p>
 
   <main>
+    <div class="map-row">
     <section class="workspace">
       <div class="map-stage">
         <div id="map" role="region" aria-label="Map of Indian cities"></div>
@@ -139,6 +140,99 @@
         </div>
       </div>
     </section>
+    <section class="panel areas-block" aria-labelledby="areas-heading">
+      <div class="section-head">
+        <h2 id="areas-heading">Areas in this city</h2>
+      </div>
+      <p class="lede" id="areas-note"></p>
+      <div id="areas-grid"></div>
+    </section>
+    </div>
+
+    <section class="panel hours-block" aria-labelledby="hours-heading">
+      <div class="section-head">
+        <h2 id="hours-heading">Recent hours</h2>
+        <div class="switch" role="group" aria-label="Hourly chart">
+          <button type="button" id="hours-24" role="radio" aria-checked="true">24h</button>
+          <button type="button" id="hours-48" role="radio" aria-checked="false">48h</button>
+          <button type="button" id="shape-bars" role="radio" aria-checked="true">Bars</button>
+          <button type="button" id="shape-line" role="radio" aria-checked="false">Line</button>
+        </div>
+      </div>
+      <div class="hour-chips" id="hour-chips"></div>
+      <svg id="hours-chart" role="img" aria-label="Hourly AQI"></svg>
+      <p class="chart-note" id="hours-note"></p>
+    </section>
+
+    <section class="compare" aria-labelledby="cmp-heading">
+      <div class="compare-head">
+        <h2 id="cmp-heading">Compare</h2>
+        <div class="compare-picks">
+          <label>First <select id="cmp-a"></select></label>
+          <label>Second <select id="cmp-b"></select></label>
+        </div>
+      </div>
+      <div class="cmp-now" id="cmp-now"></div>
+      <svg id="cmp-chart" role="img" aria-label="Compared daily AQI"></svg>
+      <p class="chart-note" id="cmp-note"></p>
+    </section>
+
+    <section class="panel health-block" aria-labelledby="health-heading">
+      <h2 id="health-heading">Health</h2>
+      <div id="health-card"></div>
+      <div class="tabs" id="health-tabs" role="tablist"></div>
+      <div id="health-panel"></div>
+    </section>
+
+    <section class="panel solutions-block" aria-labelledby="solutions-heading">
+      <div class="section-head">
+        <h2 id="solutions-heading">What helps</h2>
+        <p class="lede" id="solutions-kicker"></p>
+      </div>
+      <div id="solutions" class="sol-grid"></div>
+    </section>
+
+    <section class="panel monthly-block" id="standings" aria-labelledby="month-heading">
+      <div class="section-head">
+        <button type="button" class="section-toggle" id="stand-toggle" aria-expanded="true" aria-controls="stand-body">
+          <h2 id="month-heading">Standings</h2>
+        </button>
+        <div class="switch" role="group" aria-label="Standings list">
+          <button type="button" id="stand-cities" role="radio" aria-checked="true">Cities</button>
+          <button type="button" id="stand-states" role="radio" aria-checked="false">States</button>
+        </div>
+      </div>
+      <div id="stand-body" class="stand-body">
+        <div class="stand-clip">
+          <div class="stand-controls">
+            <input id="month-search" type="search" placeholder="Search city or state" aria-label="Filter standings">
+            <label class="tool-select">
+              <span class="sr">Year</span>
+              <select id="month-year" aria-label="Year"></select>
+            </label>
+            <label class="tool-select">
+              <span class="sr">AQI scale</span>
+              <select id="month-scale" aria-label="AQI scale">
+                <option value="in">AQI (IN)</option>
+                <option value="us">AQI (US)</option>
+              </select>
+            </label>
+          </div>
+          <div class="stand-legend" id="stand-legend"></div>
+          <div class="table-scroll month-scroll" id="month-scroll">
+            <table class="month-table">
+              <caption class="sr">Monthly model AQI. Blank months have no record.</caption>
+              <thead>
+                <tr id="month-head"></tr>
+              </thead>
+              <tbody id="month-rows"></tbody>
+            </table>
+          </div>
+          <button type="button" class="stand-more" id="stand-more">Show all</button>
+          <p class="chart-note" id="month-note">Monthly averages from the CAMS atmospheric model (~45 km grid); station readings may differ.</p>
+        </div>
+      </div>
+    </section>
 
     <section class="panel places-block" aria-labelledby="table-heading">
       <div class="table-head">
@@ -160,115 +254,6 @@
         </table>
       </div>
       <p class="note" id="source-note"></p>
-    </section>
-
-    <section class="panel areas-block" aria-labelledby="areas-heading">
-      <div class="section-head">
-        <h2 id="areas-heading">Areas</h2>
-      </div>
-      <p class="lede" id="areas-note"></p>
-      <div id="areas-grid"></div>
-    </section>
-
-    <section class="panel calendar-block" aria-labelledby="cal-heading">
-      <div class="section-head">
-        <h2 id="cal-heading">Air quality calendar</h2>
-        <div class="cal-nav">
-          <button type="button" id="cal-year-prev" aria-label="Previous year">‹</button>
-          <span id="cal-year"></span>
-          <button type="button" id="cal-year-next" aria-label="Next year">›</button>
-          <button type="button" id="cal-month-prev" aria-label="Previous month">‹</button>
-          <span id="cal-month"></span>
-          <button type="button" id="cal-month-next" aria-label="Next month">›</button>
-        </div>
-      </div>
-      <div id="calendar"></div>
-      <div class="cal-legend" id="cal-legend"></div>
-    </section>
-
-    <section class="panel hours-block" aria-labelledby="hours-heading">
-      <div class="section-head">
-        <h2 id="hours-heading">Recent hours</h2>
-        <div class="switch" role="group" aria-label="Hourly chart">
-          <button type="button" id="hours-24" role="radio" aria-checked="true">24h</button>
-          <button type="button" id="hours-48" role="radio" aria-checked="false">48h</button>
-          <button type="button" id="shape-bars" role="radio" aria-checked="true">Bars</button>
-          <button type="button" id="shape-line" role="radio" aria-checked="false">Line</button>
-        </div>
-      </div>
-      <div class="hour-chips" id="hour-chips"></div>
-      <svg id="hours-chart" role="img" aria-label="Hourly AQI"></svg>
-      <p class="chart-note" id="hours-note"></p>
-    </section>
-
-    <section class="panel ranks-block" aria-labelledby="rank-heading">
-      <div class="section-head">
-        <h2 id="rank-heading">Most polluted cities right now</h2>
-        <div class="switch" role="group" aria-label="What is ranked">
-          <button type="button" id="rank-cities" role="radio" aria-checked="true">Cities</button>
-          <button type="button" id="rank-states" role="radio" aria-checked="false">States</button>
-        </div>
-        <div class="switch" role="group" aria-label="AQI scale">
-          <button type="button" data-scale="in" role="radio" aria-checked="true">AQI (IN)</button>
-          <button type="button" data-scale="us" role="radio" aria-checked="false">AQI (US)</button>
-        </div>
-        <div class="switch" role="group" aria-label="Rank direction">
-          <button type="button" id="rank-worst" role="radio" aria-checked="true">Most polluted</button>
-          <button type="button" id="rank-best" role="radio" aria-checked="false">Cleanest</button>
-        </div>
-      </div>
-      <p class="chart-note" id="rank-note"></p>
-      <ol id="ranks"></ol>
-    </section>
-
-    <section class="panel monthly-block" aria-labelledby="month-heading">
-      <div class="section-head">
-        <h2 id="month-heading">Standings</h2>
-        <div class="switch" role="group" aria-label="Standings list">
-          <button type="button" id="stand-cities" role="radio" aria-checked="true">Cities</button>
-          <button type="button" id="stand-states" role="radio" aria-checked="false">States</button>
-        </div>
-      </div>
-      <div class="stand-controls">
-        <input id="month-search" type="search" placeholder="Search city or state" aria-label="Filter standings">
-        <label class="tool-select">
-          <span class="sr">Year</span>
-          <select id="month-year" aria-label="Year"></select>
-        </label>
-        <label class="tool-select">
-          <span class="sr">AQI scale</span>
-          <select id="month-scale" aria-label="AQI scale">
-            <option value="in">AQI (IN)</option>
-            <option value="us">AQI (US)</option>
-          </select>
-        </label>
-      </div>
-      <div class="stand-legend" id="stand-legend"></div>
-      <div class="table-scroll month-scroll">
-        <table class="month-table">
-          <caption class="sr">Monthly model AQI. Blank months have no record.</caption>
-          <thead>
-            <tr id="month-head"></tr>
-          </thead>
-          <tbody id="month-rows"></tbody>
-        </table>
-      </div>
-      <p class="chart-note" id="month-note">Monthly averages from the CAMS atmospheric model (~45 km grid); station readings may differ.</p>
-    </section>
-
-    <section class="panel health-block" aria-labelledby="health-heading">
-      <h2 id="health-heading">Health</h2>
-      <div id="health-card"></div>
-      <div class="tabs" id="health-tabs" role="tablist"></div>
-      <div id="health-panel"></div>
-    </section>
-
-    <section class="panel solutions-block" aria-labelledby="solutions-heading">
-      <div class="section-head">
-        <h2 id="solutions-heading">What helps</h2>
-        <p class="lede" id="solutions-kicker"></p>
-      </div>
-      <div id="solutions" class="sol-grid"></div>
     </section>
 
     <section class="stations" aria-labelledby="hyd-heading">
@@ -295,18 +280,22 @@
       </div>
     </section>
 
-    <section class="compare" aria-labelledby="cmp-heading">
-      <div class="compare-head">
-        <h2 id="cmp-heading">Compare</h2>
-        <div class="compare-picks">
-          <label>First <select id="cmp-a"></select></label>
-          <label>Second <select id="cmp-b"></select></label>
+    <section class="panel calendar-block" aria-labelledby="cal-heading">
+      <div class="section-head">
+        <h2 id="cal-heading">Air quality calendar</h2>
+        <div class="cal-nav">
+          <button type="button" id="cal-year-prev" aria-label="Previous year">‹</button>
+          <span id="cal-year"></span>
+          <button type="button" id="cal-year-next" aria-label="Next year">›</button>
+          <button type="button" id="cal-month-prev" aria-label="Previous month">‹</button>
+          <span id="cal-month"></span>
+          <button type="button" id="cal-month-next" aria-label="Next month">›</button>
         </div>
       </div>
-      <div class="cmp-now" id="cmp-now"></div>
-      <svg id="cmp-chart" role="img" aria-label="Compared daily AQI"></svg>
-      <p class="chart-note" id="cmp-note"></p>
+      <div id="calendar"></div>
+      <div class="cal-legend" id="cal-legend"></div>
     </section>
+
   </main>
 
   <footer>

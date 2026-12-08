@@ -74,7 +74,7 @@ const Panels = (() => {
   const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
   const ui = {
     year: 2026, month: 11, hours: 24, shape: "bars", rank: "worst", board: "cities",
-    condition: "Asthma", boardYear: 2025, stand: "cities", monthSort: "y", monthDir: "desc", monthQuery: "",
+    condition: "Asthma", boardYear: 2025, stand: "cities", monthSort: "y", monthDir: "desc", monthQuery: "", showAll: false,
   };
   const MONTH_LABELS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
   const IN_COLOR = {
@@ -168,6 +168,14 @@ const Panels = (() => {
     const scalePick = $("month-scale");
     if (scalePick) scalePick.value = scale;
     note.textContent = "Monthly averages from the CAMS atmospheric model (~45 km grid); station readings may differ. Cities that share one model cell, such as Gurugram, Noida and Faridabad, can show the same values.";
+    const more = $("stand-more");
+    const section = $("standings");
+    const count = body.querySelectorAll("tr").length;
+    if (more && section) {
+      more.hidden = count <= 10;
+      more.textContent = ui.showAll ? "Show less" : "Show all";
+      section.classList.toggle("show-all", ui.showAll && count > 10);
+    }
   }
 
   const CAPITALS = [
@@ -331,6 +339,7 @@ const Panels = (() => {
   }
 
   function ranks(model) {
+    if (!$("ranks")) return;
     const source = ui.board === "states" ? (model.capitals || []) : model.cities;
     const rows = source.filter((city) => city.aqi != null).slice();
     rows.sort((a, b) => ui.rank === "best" ? a.aqi - b.aqi : b.aqi - a.aqi);
@@ -470,14 +479,20 @@ const Panels = (() => {
     $("hours-48").addEventListener("click", () => { ui.hours = 48; handlers.refresh(); });
     $("shape-bars").addEventListener("click", () => { ui.shape = "bars"; handlers.refresh(); });
     $("shape-line").addEventListener("click", () => { ui.shape = "line"; handlers.refresh(); });
-    $("rank-worst").addEventListener("click", () => { ui.rank = "worst"; handlers.refresh(); });
-    $("rank-best").addEventListener("click", () => { ui.rank = "best"; handlers.refresh(); });
-    $("rank-cities").addEventListener("click", () => { ui.board = "cities"; handlers.refresh(); });
-    $("rank-states").addEventListener("click", () => { ui.board = "states"; handlers.refresh(); });
-    $("ranks").addEventListener("click", (event) => {
-      const button = event.target.closest("[data-city]");
-      if (button) handlers.onCity(button.dataset.city);
-    });
+    const standToggle = $("stand-toggle");
+    if (standToggle) {
+      standToggle.addEventListener("click", () => {
+        const open = $("standings").classList.toggle("shut") === false;
+        standToggle.setAttribute("aria-expanded", open ? "true" : "false");
+      });
+    }
+    const standMore = $("stand-more");
+    if (standMore) {
+      standMore.addEventListener("click", () => {
+        ui.showAll = !ui.showAll;
+        renderMonthly();
+      });
+    }
     const monthRows = $("month-rows");
     if (monthRows) {
       monthRows.addEventListener("click", (event) => {
