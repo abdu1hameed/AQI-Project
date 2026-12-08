@@ -188,7 +188,12 @@
         attribution: "&copy; Esri, TomTom, Garmin, FAO, NOAA, USGS, OpenStreetMap",
       },
     );
-    state.indiaMap = L.map("map", { scrollWheelZoom: true }).setView([22.8, 79.5], 5);
+    state.indiaMap = L.map("map", {
+      scrollWheelZoom: true,
+      zoomSnap: 0,
+      zoomDelta: 1,
+      maxBoundsViscosity: 1,
+    }).setView([22.8, 79.5], 5);
     tiles().addTo(state.indiaMap);
     state.hydMap = L.map("hyd-map", { scrollWheelZoom: true });
     tiles().addTo(state.hydMap);
@@ -227,14 +232,33 @@
         attachLabel(hydMarker, placed[0], state.hydMap, 8, placed[1], placed[2]);
       }
     });
-    state.indiaMap.fitBounds(bounds, { padding: [28, 28] });
     state.hydMap.fitBounds(hydBounds, { padding: [48, 48] });
     Heat.attach(state.indiaMap);
     state.indiaMap.on("zoomend moveend", syncAreaVisibility);
+    applyIndiaFrame(true);
     setTimeout(() => {
       state.indiaMap.invalidateSize();
       state.hydMap.invalidateSize();
+      applyIndiaFrame(true);
     }, 60);
+  }
+
+  function indiaFrameBounds() {
+    // State outline, plus Sri Lanka so the south coast is not the edge of the frame.
+    return L.latLngBounds([5.5, 68.0], [37.25, 97.55]);
+  }
+
+  function applyIndiaFrame(reset) {
+    const map = state.indiaMap;
+    if (!map) return;
+    const size = map.getSize();
+    if (!size.x || !size.y) return;
+    const frame = indiaFrameBounds();
+    const zoom = map.getBoundsZoom(frame, false, L.point(16, 16));
+    map.setMinZoom(zoom);
+    map.setMaxBounds(frame.pad(0.06));
+    map.options.maxBoundsViscosity = 1;
+    if (reset || map.getZoom() < zoom) map.setView(frame.getCenter(), zoom, { animate: false });
   }
 
   function addStateBorders(map) {
@@ -1248,7 +1272,10 @@
     $("cmp-a").addEventListener("change", () => renderCompare());
     $("cmp-b").addEventListener("change", () => renderCompare());
     window.addEventListener("resize", () => {
-      if (state.indiaMap) state.indiaMap.invalidateSize();
+      if (state.indiaMap) {
+        state.indiaMap.invalidateSize();
+        applyIndiaFrame(false);
+      }
       if (state.hydMap) state.hydMap.invalidateSize();
     });
     document.body.addEventListener("click", (event) => {
