@@ -1475,7 +1475,12 @@
             searchList.hidden = true;
             searchHits[searchIndex].go();
           }
-        } else if (event.key === "Escape") searchList.hidden = true;
+        } else if (event.key === "Escape") {
+          searchList.hidden = true;
+          $("search-form").classList.remove("expanded");
+          const opener = $("search-open");
+          if (opener) opener.setAttribute("aria-expanded", "false");
+        }
       });
       $("search-form").addEventListener("submit", (event) => event.preventDefault());
       searchList.addEventListener("click", (event) => {
@@ -1485,7 +1490,20 @@
         if (!row) return;
         search.value = row.label;
         searchList.hidden = true;
+        $("search-form").classList.remove("expanded");
+        const opener = $("search-open");
+        if (opener) opener.setAttribute("aria-expanded", "false");
         row.go();
+      });
+    }
+    const searchOpen = $("search-open");
+    if (searchOpen && search) {
+      searchOpen.addEventListener("click", () => {
+        const form = $("search-form");
+        const open = form.classList.toggle("expanded");
+        searchOpen.setAttribute("aria-expanded", open ? "true" : "false");
+        if (open) search.focus();
+        else searchList.hidden = true;
       });
     }
     const locate = $("locate");
