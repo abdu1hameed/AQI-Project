@@ -147,7 +147,7 @@ def main() -> None:
 
 
 def fetch_hyderabad_cams(live) -> list:
-    """Daily CAMS AQI for the Hyderabad city pin, from 4 Aug 2022."""
+    """Daily CAMS AQI for the Hyderabad city pin, from 4 Aug 2022. Ozone is left out of the number."""
     lat, lon = 17.38405, 78.45636
     start = date(2022, 8, 4)
     end = datetime.now(live.KOLKATA).date()

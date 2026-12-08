@@ -1,5 +1,6 @@
 /* Indian AQI from pollutant concentrations.
-   The knots and the rounding rule match fetch_live_aqi.py. */
+   The knots and the rounding rule match fetch_live_aqi.py.
+   Ozone is scored for the list. It is not part of the model number. */
 (function (root) {
   const PM25 = [[0, 0], [30, 50], [60, 100], [90, 200], [120, 300], [250, 400]];
   const PM10 = [[0, 0], [50, 50], [100, 100], [250, 200], [350, 300], [430, 400]];
@@ -62,10 +63,10 @@
       ["CO", subIndex(concentrations.co_mg, CO)],
       ["O3", subIndex(concentrations.o3, O3)],
     ];
-    const available = pairs.filter(([, value]) => value != null);
+    const available = pairs.filter(([name, value]) => name !== "O3" && value != null);
     const hasPm = available.some(([name]) => name === "PM2.5" || name === "PM10");
     if (available.length < 3 || !hasPm) {
-      return { aqi: null, category: null, dominant: null, note: "Not enough pollutant data for an AQI." };
+      return { aqi: null, category: null, dominant: null, note: "Not enough pollutant data for an AQI.", parts: pairs.map(([name, sub]) => ({ name, sub })) };
     }
     const worst = Math.max(...available.map(([, value]) => value));
     const dominant = available.filter(([, value]) => value === worst).map(([name]) => name).join(" and ");
@@ -113,7 +114,11 @@
       { name: "SO2", value: so2, unit: "µg/m³" },
       { name: "CO", value: coUg == null ? null : coUg / 1000, unit: "mg/m³" },
       { name: "O3", value: o3, unit: "µg/m³" },
-    ].map((row) => ({ ...row, sub: subIndex(row.value, KNOTS[row.name]) }));
+    ].map((row) => ({
+      ...row,
+      sub: subIndex(row.value, KNOTS[row.name]),
+      model: row.name === "O3",
+    }));
     return { ...scored, pollutants, time: new Date(endMs).toISOString() };
   }
 

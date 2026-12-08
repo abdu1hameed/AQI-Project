@@ -41,7 +41,7 @@ They were copied from this public mirror: [github.com/akashnathai/hybrid_aqi_xai
 
 Gandhinagar, Pune, Nagpur, Vijayawada, Agra, Varanasi, and Kanpur are listed in `stations.csv` but have no daily rows in `station_day.csv`, so they are not in the city table.
 
-Live concentrations come from the [Open-Meteo Air Quality API](https://open-meteo.com/en/docs/air-quality-api), CAMS global, on a grid of about 45 km. PM2.5, PM10, NO2, and SO2 are 24-hour means. CO and O3 are 8-hour means. CO is converted from µg/m³ to mg/m³ before the CPCB breakpoints. The indicative AQI is the worst pollutant sub-index, using CPCB's rule of at least three pollutants including PM2.5 or PM10. This is a model estimate, not a CPCB station reading. The US AQI scale is not used.
+Live concentrations come from the [Open-Meteo Air Quality API](https://open-meteo.com/en/docs/air-quality-api), CAMS global, on a grid of about 45 km. PM2.5, PM10, NO2, and SO2 are 24-hour means. CO and O3 are 8-hour means. CO is converted from µg/m³ to mg/m³ before the CPCB breakpoints. The model number is the worst sub-index of PM2.5, PM10, NO2, SO2 and CO, and it is reported only when at least three of those are present, including PM2.5 or PM10. Ozone is scored and shown, and left out of the number: on this grid it runs high in the afternoon. The model smooths local peaks and tends to read low in north-Indian winter smog. This is a model estimate, not a CPCB station reading. The US AQI scale is not used.
 
 Map locations are in `aqi-forecast/data/map_locations.csv`. City centers come from the Open-Meteo geocoder. Hyderabad station coordinates are the published CAAQMS locations. `fetch_live_aqi.py` reads that file. On this grid, Central University and ICRISAT Patancheru share a cell, and Bollaram and Sanathnagar share another.
 
@@ -61,7 +61,7 @@ Then open http://localhost:8000.
 
 `python aqi-forecast/build_website_data.py` rewrites the JSON after the archive tables change. It also builds Hyderabad’s daily CAMS series from August 2022, used by the trend chart.
 
-Hyderabad station pins use a CPCB reading when `website/data/cpcb_latest.json` is less than six hours old. Otherwise they stay on the CAMS model. To fill that file, create an API key at [data.gov.in](https://data.gov.in/) (sign in, then Profile, then API Key) and add it as a repository secret named `DATA_GOV_IN_API_KEY`. The hourly workflow `.github/workflows/cpcb.yml` reads that secret. If the secret is missing, the workflow does nothing. The key is not stored in the site.
+A city pin uses a CPCB reading when `website/data/cpcb_latest.json` is less than six hours old, and so does each Hyderabad station. The city figure is the median of that city’s stations. An even count averages the two middle values and rounds half up. The pollutant list is the station nearest the median. Other pins stay on the model. To fill that file, create an API key at [data.gov.in](https://data.gov.in/) (sign in, then Profile, then API Key) and add it as a repository secret named `DATA_GOV_IN_API_KEY`. The hourly workflow `.github/workflows/cpcb.yml` reads that secret and pages through the real-time AQI resource for the cities on the map. City names are matched with a small alias list, such as Bengaluru/Bangalore, Delhi/New Delhi, and Gurugram/Gurgaon. If the secret is missing, the workflow does nothing. The key is not stored in the site.
 
 ## Data scripts
 

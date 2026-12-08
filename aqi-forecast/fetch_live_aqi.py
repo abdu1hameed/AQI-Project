@@ -7,7 +7,9 @@ is set. us_aqi is the United States scale and is not requested.
 
 PM2.5, PM10, NO2, and SO2 use a 24-hour mean. CO and O3 use an 8-hour mean.
 CO is converted from µg/m³ to mg/m³. The indicative AQI is the worst CPCB
-sub-index, labelled with the Indian bands. The snapshot does not overwrite
+sub-index of PM2.5, PM10, NO2, SO2 and CO. Ozone is scored and kept, and
+left out of the number: on this 45 km grid it runs high in the afternoon
+and was crowding out the other pollutants. The snapshot does not overwrite
 the historical CSV files.
 
 Run from the aqi-forecast folder:
@@ -243,7 +245,12 @@ def window_mean(
 
 
 def indicative_aqi(concentrations: dict[str, float | None]) -> dict:
-    """Worst sub-index, if CPCB's minimum set of pollutants is present."""
+    """Worst sub-index of PM2.5, PM10, NO2, SO2 and CO.
+
+    Ozone is scored and returned. It does not enter the headline or the
+    dominant pollutant. CAMS ozone on a 45 km grid has no urban titration,
+    so an afternoon value was setting the number for most cities.
+    """
     subs = {
         "PM2.5": sub_index(concentrations["pm2_5"], PM25_KNOTS),
         "PM10": sub_index(concentrations["pm10"], PM10_KNOTS),
@@ -252,7 +259,7 @@ def indicative_aqi(concentrations: dict[str, float | None]) -> dict:
         "CO": sub_index(concentrations["co_mg"], CO_KNOTS),
         "O3": sub_index(concentrations["o3"], O3_KNOTS),
     }
-    available = {name: value for name, value in subs.items() if value is not None}
+    available = {name: value for name, value in subs.items() if name != "O3" and value is not None}
     has_particulate = "PM2.5" in available or "PM10" in available
     note = ""
     aqi = None

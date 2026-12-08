@@ -193,18 +193,25 @@ main { padding: 12px 16px 8px; }
   font-size: 0.8rem;
   white-space: pre-line;
 }
+.origin, .popup-origin, .cmp-src {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 0.72rem;
+}
+.origin:empty { display: none; }
 
 #breakdown { margin-top: 10px; }
 .pol {
   display: grid;
-  grid-template-columns: 52px 1fr auto;
+  grid-template-columns: auto 1fr auto;
   gap: 8px;
   align-items: center;
   margin-top: 5px;
   font-family: var(--mono);
   font-size: 0.72rem;
 }
-.pol-name { color: var(--muted); }
+.pol-name { color: var(--muted); min-width: 52px; }
+.pol-note { font-family: var(--sans); }
 .pol-track {
   height: 4px;
   background: #2a2e34;

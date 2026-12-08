@@ -1,22 +1,83 @@
-"""Write a fresh CPCB snapshot for Hyderabad's six stations.
+"""Write a fresh CPCB snapshot for the map.
 
 Reads DATA_GOV_IN_API_KEY from the environment. If it is missing, exits
 without changing any file. The key is not printed and is not written
 into the JSON.
+
+Each station is one NAQI: the feed's own AQI when it sends one, otherwise
+the worst CPCB sub-index of the pollutant averages, ozone included. A
+city pin is the median of its stations. An even count averages the two
+middle values and rounds half up. The pollutant list on a city is the
+station nearest that median.
 """
 
 import importlib.util
 import json
 import os
+import statistics
 import urllib.error
 import urllib.parse
 import urllib.request
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 OUT_PATH = HERE.parent / "website" / "data" / "cpcb_latest.json"
+LOCATIONS_PATH = HERE / "data" / "map_locations.csv"
 RESOURCE = "https://api.data.gov.in/resource/3b01bcb8-0b14-4abf-b6f2-c1bfd384ba69"
+MAX_AGE = timedelta(hours=6)
+
+# Feed spellings that should land on a place name from map_locations.csv.
+CITY_ALIASES = {
+    "ahmedabad": "Ahmedabad",
+    "aizawl": "Aizawl",
+    "amaravati": "Amaravati",
+    "amaravathi": "Amaravati",
+    "amritsar": "Amritsar",
+    "bengaluru": "Bengaluru",
+    "bangalore": "Bengaluru",
+    "bangalore urban": "Bengaluru",
+    "bhopal": "Bhopal",
+    "chandigarh": "Chandigarh",
+    "chennai": "Chennai",
+    "madras": "Chennai",
+    "coimbatore": "Coimbatore",
+    "delhi": "Delhi",
+    "new delhi": "Delhi",
+    "gurugram": "Gurugram",
+    "gurgaon": "Gurugram",
+    "guwahati": "Guwahati",
+    "gauhati": "Guwahati",
+    "hyderabad": "Hyderabad",
+    "jaipur": "Jaipur",
+    "kochi": "Kochi",
+    "cochin": "Kochi",
+    "ernakulam": "Kochi",
+    "kolkata": "Kolkata",
+    "calcutta": "Kolkata",
+    "lucknow": "Lucknow",
+    "mumbai": "Mumbai",
+    "bombay": "Mumbai",
+    "patna": "Patna",
+    "shillong": "Shillong",
+    "thiruvananthapuram": "Thiruvananthapuram",
+    "trivandrum": "Thiruvananthapuram",
+    "visakhapatnam": "Visakhapatnam",
+    "vishakhapatnam": "Visakhapatnam",
+    "vizag": "Visakhapatnam",
+}
+
+POLLUTANT_NAMES = {
+    "PM2.5": "PM2.5",
+    "PM25": "PM2.5",
+    "PM10": "PM10",
+    "NO2": "NO2",
+    "SO2": "SO2",
+    "CO": "CO",
+    "O3": "O3",
+    "OZONE": "O3",
+    "AQI": "AQI",
+}
 
 # Substrings of the CPCB station name, in station-id order.
 STATION_HINTS = {
@@ -34,6 +95,22 @@ def load_live():
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
+
+
+def known_cities() -> set[str]:
+    names = set()
+    for line in LOCATIONS_PATH.read_text(encoding="utf-8").splitlines()[1:]:
+        if not line.strip():
+            continue
+        place_type = line.split(",")[1]
+        if place_type == "city":
+            names.add(line.split(",")[0].strip().strip('"'))
+    return names
+
+
+def canonical_city(name: str) -> str | None:
+    key = " ".join((name or "").replace("&", " and ").lower().split())
+    return CITY_ALIASES.get(key)
 
 
 def station_id_for(name: str) -> str | None:
@@ -54,17 +131,25 @@ def as_float(value):
     return number
 
 
+def parse_update(text: str, tz):
+    raw = (text or "").strip()
+    for fmt in ("%d-%m-%Y %H:%M:%S", "%Y-%m-%d %H:%M:%S", "%Y-%m-%dT%H:%M:%S", "%d-%m-%Y %H:%M"):
+        try:
+            return datetime.strptime(raw, fmt).replace(tzinfo=tz)
+        except ValueError:
+            continue
+    return None
+
+
 def fetch_records(key: str) -> list:
     records = []
     offset = 0
-    while offset < 4000:
+    while offset < 20000:
         query = urllib.parse.urlencode({
             "api-key": key,
             "format": "json",
             "limit": 500,
             "offset": offset,
-            "filters[city]": "Hyderabad",
-            "filters[state]": "Telangana",
         })
         request = urllib.request.Request(
             RESOURCE + "?" + query,
@@ -77,14 +162,20 @@ def fetch_records(key: str) -> list:
         if len(batch) < 500:
             break
         offset += 500
+        total = payload.get("total")
+        try:
+            if total is not None and offset >= int(total):
+                break
+        except (TypeError, ValueError):
+            pass
     return records
 
 
 def co_mg(value, unit: str):
     if value is None:
         return None
-    text = (unit or "").lower().replace("µ", "u")
-    if "ug" in text or "μg" in (unit or ""):
+    text = (unit or "").lower().replace("µ", "u").replace("μ", "u")
+    if "ug" in text:
         return value / 1000
     if value > 40:
         return value / 1000
@@ -99,20 +190,24 @@ def build_station(live, rows: list) -> dict | None:
     station_name = rows[0].get("station") or ""
     for row in rows:
         updated = row.get("last_update") or updated
-        pollutant = str(row.get("pollutant_id") or "").strip()
-        value = as_float(row.get("pollutant_avg"))
-        if pollutant.upper() == "AQI" and value is not None:
-            official = value
+        pollutant = POLLUTANT_NAMES.get(str(row.get("pollutant_id") or "").strip().upper())
+        if not pollutant:
             continue
-        concentrations[pollutant.upper()] = value
-        units[pollutant.upper()] = row.get("pollutant_unit") or ""
+        value = as_float(row.get("pollutant_avg"))
+        if pollutant == "AQI":
+            if value is not None:
+                official = value
+            continue
+        concentrations[pollutant] = value
+        units[pollutant] = row.get("pollutant_unit") or ""
 
+    co_value = co_mg(concentrations.get("CO"), units.get("CO", ""))
     pairs = [
         ("PM2.5", live.sub_index(concentrations.get("PM2.5"), live.PM25_KNOTS)),
         ("PM10", live.sub_index(concentrations.get("PM10"), live.PM10_KNOTS)),
         ("NO2", live.sub_index(concentrations.get("NO2"), live.NO2_KNOTS)),
         ("SO2", live.sub_index(concentrations.get("SO2"), live.SO2_KNOTS)),
-        ("CO", live.sub_index(co_mg(concentrations.get("CO"), units.get("CO", "")), live.CO_KNOTS)),
+        ("CO", live.sub_index(co_value, live.CO_KNOTS)),
         ("O3", live.sub_index(concentrations.get("O3"), live.O3_KNOTS)),
     ]
     available = [(name, value) for name, value in pairs if value is not None]
@@ -126,27 +221,82 @@ def build_station(live, rows: list) -> dict | None:
     aqi = live.round_half_up(official) if official is not None else computed
     if aqi is None:
         return None
-    pollutants = []
     specs = [
         ("PM2.5", "µg/m³", concentrations.get("PM2.5")),
         ("PM10", "µg/m³", concentrations.get("PM10")),
         ("NO2", "µg/m³", concentrations.get("NO2")),
         ("SO2", "µg/m³", concentrations.get("SO2")),
-        ("CO", "mg/m³", co_mg(concentrations.get("CO"), units.get("CO", ""))),
+        ("CO", "mg/m³", co_value),
         ("O3", "µg/m³", concentrations.get("O3")),
     ]
-    for name, unit, value in specs:
-        if value is None:
-            continue
-        pollutants.append({"name": name, "value": round(value, 2), "unit": unit})
+    pollutants = [
+        {"name": name, "value": round(value, 2), "unit": unit}
+        for name, unit, value in specs
+        if value is not None
+    ]
+    updated_at = parse_update(updated, live.KOLKATA)
     return {
         "station": station_name,
         "aqi": aqi,
         "category": live.category_for(aqi),
         "dominant": dominant,
         "updated": updated,
+        "updated_at": updated_at.isoformat(timespec="seconds") if updated_at else None,
         "pollutants": pollutants,
     }
+
+
+def median_aqi(live, values: list[int]) -> int:
+    ordered = sorted(values)
+    mid = len(ordered) // 2
+    if len(ordered) % 2:
+        return ordered[mid]
+    return live.round_half_up(statistics.fmean(ordered[mid - 1:mid + 1]))
+
+
+def city_record(live, stations: list[dict]) -> dict:
+    aqi = median_aqi(live, [item["aqi"] for item in stations])
+    nearest = min(stations, key=lambda item: (abs(item["aqi"] - aqi), item["aqi"], item["station"]))
+    return {
+        "aqi": aqi,
+        "category": live.category_for(aqi),
+        "dominant": nearest.get("dominant"),
+        "stations_used": len(stations),
+        "updated": nearest.get("updated") or "",
+        "updated_at": nearest.get("updated_at"),
+        "pollutants": nearest.get("pollutants") or [],
+    }
+
+
+def parse_records(records: list, live, cities: set[str], now: datetime | None = None) -> dict:
+    """Group a data.gov.in payload into city medians and Hyderabad stations."""
+    now = now or datetime.now(live.KOLKATA)
+    grouped: dict[tuple[str, str], list] = {}
+    for record in records:
+        city = canonical_city(record.get("city", ""))
+        if not city or city not in cities:
+            continue
+        station = (record.get("station") or "").strip()
+        if not station:
+            continue
+        grouped.setdefault((city, station), []).append(record)
+
+    by_city: dict[str, list] = {}
+    named_stations = {}
+    for (city, _station), rows in grouped.items():
+        built = build_station(live, rows)
+        if not built:
+            continue
+        updated_at = parse_update(built["updated"], live.KOLKATA)
+        if updated_at is not None and (now - updated_at > MAX_AGE or updated_at - now > timedelta(minutes=5)):
+            continue
+        by_city.setdefault(city, []).append(built)
+        station_id = station_id_for(built["station"])
+        if station_id:
+            named_stations[station_id] = built
+
+    cities_out = {city: city_record(live, stations) for city, stations in sorted(by_city.items())}
+    return {"cities": cities_out, "stations": named_stations}
 
 
 def main() -> None:
@@ -159,32 +309,21 @@ def main() -> None:
     try:
         records = fetch_records(key)
     except urllib.error.HTTPError as exc:
-        raise SystemExit(f"CPCB feed returned HTTP {exc.code}.") from exc
+        raise SystemExit(f"CPCB feed returned HTTP {exc.code}.") from None
     except urllib.error.URLError as exc:
-        raise SystemExit(f"CPCB feed could not be reached ({exc.reason}).") from exc
+        raise SystemExit(f"CPCB feed could not be reached ({exc.reason}).") from None
 
-    grouped = {station_id: [] for station_id in STATION_HINTS}
-    for record in records:
-        station_id = station_id_for(record.get("station", ""))
-        if station_id:
-            grouped[station_id].append(record)
-
-    stations = {}
-    for station_id, rows in grouped.items():
-        if not rows:
-            continue
-        built = build_station(live, rows)
-        if built:
-            stations[station_id] = built
-
+    parsed = parse_records(records, live, known_cities())
     payload = {
         "fetched_at": datetime.now(live.KOLKATA).isoformat(timespec="seconds"),
         "source": "CPCB via data.gov.in",
-        "stations": stations,
+        "city_aqi": "median",
+        "cities": parsed["cities"],
+        "stations": parsed["stations"],
     }
     OUT_PATH.parent.mkdir(parents=True, exist_ok=True)
     OUT_PATH.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    print(f"Wrote {len(stations)} station readings to {OUT_PATH.name}.")
+    print(f"Wrote {len(parsed['cities'])} cities and {len(parsed['stations'])} Hyderabad stations to {OUT_PATH.name}.")
 
 
 if __name__ == "__main__":

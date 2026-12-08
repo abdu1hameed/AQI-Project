@@ -145,11 +145,20 @@
       const why = reading && reading.note ? esc(reading.note) : "No reading for this date.";
       return `<strong>${title}</strong>${id}<p>${why}</p>`;
     }
+    const origin = originLabel(reading);
     return `<strong>${title}</strong>${id}
       <p class="popup-aqi">${esc(formatAqi(reading.aqi))} · ${esc(reading.category)}</p>
+      ${origin ? `<p class="popup-origin">${esc(origin)}</p>` : ""}
       <p>Dominant: ${esc(reading.dominant || "—")}</p>
       <p>${esc(reading.when || "")}</p>
-      <p>${esc(reading.source || "")}</p>`;
+      ${reading.source ? `<p>${esc(reading.source)}</p>` : ""}`;
+  }
+
+  function originLabel(reading) {
+    if (!reading || reading.aqi == null) return "";
+    if (reading.origin === "cpcb") return "CPCB station";
+    if (reading.origin === "model") return "Model estimate";
+    return "";
   }
 
   function ensureMaps() {
@@ -307,6 +316,7 @@
     if (reading && reading.when) bits.push(reading.when);
     if (reading && reading.note && reading.aqi == null) bits.push(reading.note);
     $("sel-meta").textContent = bits.join("\n");
+    $("sel-origin").textContent = originLabel(reading);
     renderBreakdown(reading);
     $("health").textContent = reading && reading.category ? (HEALTH[reading.category] || "") : "";
   }
@@ -318,14 +328,17 @@
       box.innerHTML = "";
       return;
     }
-    const peak = Math.max(...rows.map((row) => row.sub));
+    const headline = rows.filter((row) => !row.model);
+    const peak = Math.max(...(headline.length ? headline : rows).map((row) => row.sub));
     box.innerHTML = rows.map((row) => {
-      const width = peak > 0 ? Math.max(4, Math.round((row.sub / peak) * 100)) : 0;
+      const width = peak > 0 ? Math.max(4, Math.min(100, Math.round((row.sub / peak) * 100))) : 0;
       const style = AQI.bandStyle(AQI.categoryFor(row.sub));
       const digits = row.unit === "mg/m³" ? 2 : 1;
+      const color = row.model ? "#6e6a64" : style.color;
+      const note = row.model ? ` <span class="pol-note">model</span>` : "";
       return `<div class="pol">
-        <span class="pol-name">${esc(row.name)}</span>
-        <span class="pol-track"><span style="width:${width}%;background:${style.color}"></span></span>
+        <span class="pol-name">${esc(row.name)}${note}</span>
+        <span class="pol-track"><span style="width:${width}%;background:${color}"></span></span>
         <span class="pol-val">${row.value.toFixed(digits)} ${esc(row.unit)}</span>
       </div>`;
     }).join("");
@@ -337,9 +350,11 @@
       const reading = readingOf(place);
       const style = AQI.bandStyle(reading && reading.category);
       const current = placeKey(place) === state.selected ? "true" : "false";
+      const tag = originLabel(reading);
+      const category = reading && reading.category ? reading.category : "No reading";
       return `<button type="button" class="station-card" data-key="${esc(placeKey(place))}" style="--edge:${style.color}" aria-current="${current}">
         <span class="sid">${esc(place.station_id)}</span>
-        <span class="nm">${esc(shortName(place))}<span class="cat">${esc(reading && reading.category ? reading.category : "No reading")}</span></span>
+        <span class="nm">${esc(shortName(place))}<span class="cat">${esc(tag ? `${category} · ${tag}` : category)}</span></span>
         <span class="num">${esc(reading && reading.aqi != null ? formatAqi(reading.aqi) : "—")}</span>
       </button>`;
     }).join("");
@@ -419,43 +434,68 @@
     $("source-note").textContent = state.sourceLine;
   }
 
+  function cpcbRowFresh(row) {
+    if (!row || row.aqi == null) return false;
+    if (!row.updated_at) return true;
+    const age = Date.now() - Date.parse(row.updated_at);
+    if (!Number.isFinite(age)) return true;
+    return age >= -5 * 60 * 1000 && age <= 6 * 60 * 60 * 1000;
+  }
+
+  function cpcbReading(row, source) {
+    const pollutants = (row.pollutants || []).map((item) => ({
+      ...item,
+      sub: AQI.subIndex(item.value, AQI.KNOTS[item.name]),
+    }));
+    return {
+      aqi: row.aqi,
+      category: row.category || AQI.categoryFor(row.aqi),
+      dominant: row.dominant,
+      pollutants,
+      when: row.updated_at ? prettyTime(row.updated_at) : (row.updated || "CPCB"),
+      source,
+      origin: "cpcb",
+      note: "",
+    };
+  }
+
   async function applyCpcb(token) {
     let data;
     try {
       const response = await fetch("data/cpcb_latest.json");
-      if (!response.ok) return;
+      if (!response.ok) return { cities: 0, stations: 0 };
       data = await response.json();
     } catch {
-      return;
+      return { cities: 0, stations: 0 };
     }
-    if (token !== state.token || !data || !data.fetched_at || !data.stations) return;
+    if (token !== state.token || !data || !data.fetched_at) return { cities: 0, stations: 0 };
     const age = Date.now() - Date.parse(data.fetched_at);
-    if (!Number.isFinite(age) || age < -5 * 60 * 1000 || age > 6 * 60 * 60 * 1000) return;
-    let used = 0;
-    Object.entries(data.stations).forEach(([id, row]) => {
-      if (row == null || row.aqi == null) return;
+    if (!Number.isFinite(age) || age < -5 * 60 * 1000 || age > 6 * 60 * 60 * 1000) return { cities: 0, stations: 0 };
+    let cities = 0;
+    let stations = 0;
+    Object.entries(data.cities || {}).forEach(([name, row]) => {
+      if (!cpcbRowFresh(row)) return;
+      const place = state.locations.find((item) => item.place_type === "city" && item.place_name === name);
+      if (!place) return;
+      const count = row.stations_used || 1;
+      const source = count === 1 ? "One station in the city." : `Median of ${count} stations.`;
+      state.readings.set(place.place_name, cpcbReading(row, source));
+      cities += 1;
+    });
+    Object.entries(data.stations || {}).forEach(([id, row]) => {
+      if (!cpcbRowFresh(row)) return;
       const place = state.locations.find((item) => item.station_id === id);
       if (!place) return;
-      const pollutants = (row.pollutants || []).map((item) => ({
-        ...item,
-        sub: AQI.subIndex(item.value, AQI.KNOTS[item.name]),
-      }));
-      state.readings.set(id, {
-        aqi: row.aqi,
-        category: row.category || AQI.categoryFor(row.aqi),
-        dominant: row.dominant,
-        pollutants,
-        when: row.updated || "CPCB",
-        source: "CPCB station reading",
-        note: "",
-      });
-      used += 1;
+      state.readings.set(id, cpcbReading(row, ""));
+      stations += 1;
     });
-    if (used) {
-      state.sourceLine = used === 1
-        ? "1 Hyderabad station shows a CPCB reading from the last few hours. Other pins are the CAMS model, about 45 km, not a CPCB station."
-        : `${used} Hyderabad stations show a CPCB reading from the last few hours. Other pins are the CAMS model, about 45 km, not a CPCB station.`;
+    if (cities || stations) {
+      const bits = [];
+      if (cities) bits.push(cities === 1 ? "1 city is a CPCB reading" : `${cities} cities are CPCB readings`);
+      if (stations) bits.push(stations === 1 ? "1 Hyderabad station is a CPCB reading" : `${stations} Hyderabad stations are CPCB readings`);
+      state.sourceLine = `${bits.join(", and ")} from the last few hours. The other pins are a model estimate. The model smooths local peaks and tends to read low in north-Indian winter smog.`;
     }
+    return { cities, stations };
   }
 
   function renderCompare() {
@@ -470,7 +510,8 @@
       const reading = readingOf(place);
       const value = reading && reading.aqi != null ? formatAqi(reading.aqi) : "—";
       const category = reading && reading.category && reading.aqi != null ? reading.category : "No reading";
-      return `<div><p class="cmp-name">${esc(place.station_id ? place.station_id + " " + shortName(place) : place.place_name)}</p><p class="cmp-num">${esc(value)}</p><p class="cmp-cat">${esc(category)}</p></div>`;
+      const origin = originLabel(reading);
+      return `<div><p class="cmp-name">${esc(place.station_id ? place.station_id + " " + shortName(place) : place.place_name)}</p><p class="cmp-num">${esc(value)}</p><p class="cmp-cat">${esc(category)}</p>${origin ? `<p class="cmp-src">${esc(origin)}</p>` : ""}</div>`;
     }).join("");
     if (!state.history) {
       $("cmp-note").textContent = "The lines appear once the station archive has loaded.";
@@ -539,6 +580,7 @@
       dominant: packed[2],
       when: prettyDate(iso),
       source: "Station archive, daily value",
+      origin: "archive",
       note: "",
       pollutants: packed.length >= 9 ? [
         { name: "PM2.5", value: packed[3], unit: "µg/m³", sub: AQI.subIndex(packed[3], AQI.KNOTS["PM2.5"]) },
@@ -604,13 +646,16 @@
           dominant: scored.dominant,
           pollutants: scored.pollutants,
           when: prettyTime(new Date(end).toISOString()),
-          source: "CAMS model estimate, about 45 km. Not a CPCB station.",
+          source: "About 45 km. Ozone is listed, and left out of the number.",
+          origin: "model",
           note: scored.note,
         });
       });
-      state.sourceLine = "Current figures are a CAMS model estimate on a grid of about 45 km, not a CPCB station reading.";
-      await applyCpcb(token);
-      setStatus("Current air, from the CAMS model.");
+      state.sourceLine = "Model estimate, on a grid of about 45 km. The model smooths local peaks and tends to read low in north-Indian winter smog.";
+      const official = await applyCpcb(token);
+      if (token !== state.token) return;
+      const usedOfficial = official && (official.cities || official.stations);
+      setStatus(usedOfficial ? "Current air." : "Current air, model estimate.");
     } catch (error) {
       if (token !== state.token) return;
       applyBlank("The air-quality feed did not respond.");
@@ -708,12 +753,13 @@
             dominant: scored.dominant,
             pollutants: scored.pollutants,
             when: prettyDate(iso),
-            source: "CAMS model archive, about 45 km. Not a CPCB station.",
+            source: "About 45 km. Ozone is listed, and left out of the number.",
+            origin: "model",
             note: scored.note,
           });
         });
-        setStatus(`${prettyDate(iso)} · CAMS model archive`);
-        state.sourceLine = "This day is outside the station archive. The figure is a CAMS model estimate, not a CPCB station reading.";
+        setStatus(`${prettyDate(iso)} · model archive`);
+        state.sourceLine = "This day is a model estimate. The model smooths local peaks and tends to read low in north-Indian winter smog.";
         setBanner("");
       }
     } catch (error) {
