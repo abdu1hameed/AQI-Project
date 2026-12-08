@@ -36,7 +36,9 @@
     cpcbData: null,
     payloads: new Map(),
     areaPayloads: new Map(),
+    hourlyDual: new Map(),
     scale: "in",
+    areasPromise: null,
   };
 
   const $ = (id) => document.getElementById(id);
@@ -703,23 +705,248 @@
     };
   }
 
-  async function fetchModel(url) {
-    const response = await fetch(url);
-    if (!response.ok) throw new Error(`Air-quality feed returned ${response.status}`);
-    const payload = await response.json();
-    return Array.isArray(payload) ? payload : [payload];
+  const LIVE_CACHE_KEY = "aqi-live-v1";
+  const LIVE_CACHE_TTL = 45 * 60 * 1000;
+
+  function wait(ms) {
+    return new Promise((resolve) => { setTimeout(resolve, ms); });
   }
 
-  function modelQuery(extra) {
+  async function fetchModel(url) {
+    let pause = 450;
+    let lastError = null;
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 12000);
+      try {
+        const response = await fetch(url, { signal: controller.signal });
+        if (response.status === 429 || response.status >= 500) {
+          lastError = new Error(`Air-quality feed returned ${response.status}`);
+          if (attempt === 2) throw lastError;
+          await wait(pause);
+          pause *= 2;
+          continue;
+        }
+        if (!response.ok) throw new Error(`Air-quality feed returned ${response.status}`);
+        const payload = await response.json();
+        return Array.isArray(payload) ? payload : [payload];
+      } catch (error) {
+        lastError = error;
+        if (attempt === 2) throw error.name === "AbortError" ? new Error("Air-quality feed timed out.") : error;
+        await wait(pause);
+        pause *= 2;
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+    throw lastError || new Error("Air-quality feed did not respond.");
+  }
+
+  function modelQuery(extra, places = state.locations) {
     const params = new URLSearchParams({
-      latitude: state.locations.map((place) => place.latitude).join(","),
-      longitude: state.locations.map((place) => place.longitude).join(","),
+      latitude: places.map((place) => place.latitude).join(","),
+      longitude: places.map((place) => place.longitude).join(","),
       hourly: "pm2_5,pm10,carbon_monoxide,nitrogen_dioxide,sulphur_dioxide,ozone",
       timezone: "Asia/Kolkata",
       domains: "cams_global",
       ...extra,
     });
     return `https://air-quality-api.open-meteo.com/v1/air-quality?${params}`;
+  }
+
+  function paceGap(count) {
+    if (count <= 1) return 0;
+    const tail = 900;
+    const slots = count - 1;
+    const aimed = Math.round((6500 - tail) / slots);
+    const soonest = Math.ceil((5000 - tail) / slots);
+    const latest = Math.floor((7800 - tail) / slots);
+    const floor = Math.min(Math.max(160, soonest), Math.max(160, latest));
+    const cap = Math.max(floor, latest);
+    return Math.min(cap, Math.max(floor, aimed));
+  }
+
+  function showLoadbar(done, total, estimateMs) {
+    const bar = $("loadbar");
+    if (!bar) return;
+    bar.hidden = false;
+    const seconds = Math.max(5, Math.min(8, Math.round((estimateMs || 6500) / 1000)));
+    $("loadbar-text").textContent = `Loading live air data — about ${seconds} s`;
+    $("loadbar-count").textContent = `${done} of ${total} loaded`;
+    $("loadbar-fill").style.width = `${total ? Math.round((done / total) * 100) : 0}%`;
+  }
+
+  function hideLoadbar() {
+    const bar = $("loadbar");
+    if (bar) bar.hidden = true;
+  }
+
+  function runPaced(jobs, token) {
+    const gap = paceGap(jobs.length);
+    const estimateMs = jobs.length <= 1 ? 1200 : gap * (jobs.length - 1) + 900;
+    showLoadbar(0, jobs.length, estimateMs);
+    return new Promise((resolve) => {
+      if (!jobs.length) {
+        hideLoadbar();
+        resolve();
+        return;
+      }
+      let next = 0;
+      let active = 0;
+      let done = 0;
+      const started = performance.now();
+      const kick = () => {
+        if (token !== state.token) {
+          hideLoadbar();
+          resolve();
+          return;
+        }
+        const elapsed = performance.now() - started;
+        while (active < 3 && next < jobs.length && elapsed + 30 >= next * gap) {
+          const job = jobs[next];
+          next += 1;
+          active += 1;
+          Promise.resolve()
+            .then(job)
+            .catch(() => {})
+            .then(() => {
+              active -= 1;
+              done += 1;
+              showLoadbar(done, jobs.length, estimateMs);
+              if (done === jobs.length) {
+                hideLoadbar();
+                resolve();
+              } else kick();
+            });
+        }
+        if (next < jobs.length && active < 3 && done < jobs.length) {
+          const waitFor = Math.max(40, next * gap - (performance.now() - started));
+          setTimeout(kick, waitFor);
+        }
+      };
+      kick();
+    });
+  }
+
+  function underScale(scale, fn) {
+    const previous = AQI.getScale();
+    AQI.setScale(scale);
+    try {
+      return fn();
+    } finally {
+      AQI.setScale(previous);
+    }
+  }
+
+  function packScore(scored) {
+    return {
+      aqi: scored.aqi,
+      category: scored.category,
+      dominant: scored.dominant,
+      pollutants: scored.pollutants,
+      note: scored.note,
+    };
+  }
+
+  function dualFromPayload(payload, end, withHours) {
+    const inn = underScale("in", () => AQI.scorePayload(payload, end));
+    const us = underScale("us", () => AQI.scorePayload(payload, end));
+    const hourly = withHours ? {
+      in: underScale("in", () => AQI.scoreSeries(payload, end, 48)),
+      us: underScale("us", () => AQI.scoreSeries(payload, end, 48)),
+    } : null;
+    return { scales: { in: packScore(inn), us: packScore(us) }, hourly };
+  }
+
+  function faceReading(base, dual) {
+    const face = dual.scales[state.scale] || dual.scales.in;
+    return {
+      ...base,
+      ...face,
+      scales: dual.scales,
+      origin: base.origin || "model",
+    };
+  }
+
+  function chunkList(list, size) {
+    const out = [];
+    for (let index = 0; index < list.length; index += size) out.push(list.slice(index, index + size));
+    return out;
+  }
+
+  function saveLiveCache() {
+    try {
+      const places = {};
+      state.readings.forEach((reading, key) => {
+        if (!reading || reading.aqi == null) return;
+        places[key] = {
+          aqi: reading.aqi,
+          category: reading.category,
+          dominant: reading.dominant,
+          pollutants: reading.pollutants,
+          when: reading.when,
+          source: reading.source,
+          origin: reading.origin,
+          note: reading.note,
+          scales: reading.scales || null,
+          aqiIn: reading.aqiIn,
+          categoryIn: reading.categoryIn,
+          conc: reading.conc || null,
+          hourly: state.hourlyDual.get(key) || null,
+        };
+      });
+      const areas = {};
+      state.areaReadings.forEach((reading, key) => {
+        if (!reading || reading.aqi == null) return;
+        areas[key] = {
+          aqi: reading.aqi,
+          category: reading.category,
+          dominant: reading.dominant,
+          pollutants: reading.pollutants,
+          when: reading.when,
+          source: reading.source,
+          origin: reading.origin,
+          scales: reading.scales || null,
+        };
+      });
+      sessionStorage.setItem(LIVE_CACHE_KEY, JSON.stringify({ savedAt: Date.now(), places, areas }));
+    } catch (error) {
+      /* a full cache is optional; the page still works without it */
+    }
+  }
+
+  function restoreLiveCache() {
+    try {
+      const raw = sessionStorage.getItem(LIVE_CACHE_KEY);
+      if (!raw) return false;
+      const saved = JSON.parse(raw);
+      if (!saved || !saved.savedAt || Date.now() - saved.savedAt > LIVE_CACHE_TTL) return false;
+      if (!saved.places || !Object.keys(saved.places).length) return false;
+      let applied = 0;
+      state.locations.forEach((place) => {
+        const key = placeKey(place);
+        const row = saved.places[key];
+        if (!row) return;
+        const reading = { ...row };
+        if (reading.scales && reading.scales[state.scale] && reading.origin !== "cpcb" && reading.origin !== "openaq") {
+          Object.assign(reading, reading.scales[state.scale]);
+        }
+        state.readings.set(key, reading);
+        if (row.hourly) state.hourlyDual.set(key, row.hourly);
+        if (place.place_type === "city" && row.hourly && row.hourly[state.scale]) {
+          state.hourly.set(place.place_name, row.hourly[state.scale]);
+        }
+        applied += 1;
+      });
+      Object.entries(saved.areas || {}).forEach(([key, row]) => {
+        const reading = { ...row };
+        if (reading.scales && reading.scales[state.scale]) Object.assign(reading, reading.scales[state.scale]);
+        state.areaReadings.set(key, reading);
+      });
+      return applied > 0;
+    } catch (error) {
+      return false;
+    }
   }
 
   function endFrom(payload, predicate) {
@@ -731,70 +958,168 @@
     return end;
   }
 
-  async function loadLive() {
+  async function loadLive(options = {}) {
     const token = ++state.token;
     state.loading = true;
     setBanner("");
-    setStatus("Fetching the current model estimate…");
     applyBlank("Loading");
     render();
-    try {
-      const payloads = await fetchModel(modelQuery({ past_hours: "80", forecast_hours: "1" }));
-      if (token !== state.token) return;
-      if (payloads.length !== state.locations.length) throw new Error("The feed returned an unexpected number of places.");
-      state.locations.forEach((place, index) => {
-        const payload = payloads[index];
-        const end = endFrom(payload, (ms) => ms <= Date.now());
-        if (end == null) {
-          state.readings.set(placeKey(place), { aqi: null, category: null, dominant: null, note: "No current hour in the feed.", when: "", source: "" });
-          return;
-        }
-        const scored = AQI.scorePayload(payload, end);
-        state.payloads.set(placeKey(place), { payload, end });
-        state.readings.set(placeKey(place), {
-          aqi: scored.aqi,
-          category: scored.category,
-          dominant: scored.dominant,
-          pollutants: scored.pollutants,
-          when: prettyTime(new Date(end).toISOString()),
-          source: "About 45 km. Ozone is listed, and left out of the number.",
-          origin: "model",
-          note: scored.note,
-        });
-        if (place.place_type === "city") state.hourly.set(place.place_name, AQI.scoreSeries(payload, end, 48));
-      });
+    if (!options.fresh && restoreLiveCache()) {
+      state.loading = false;
       state.sourceLine = modelSourceLine();
+      setStatus("Current air, model estimate.");
+      hideLoadbar();
+      render();
+      paintHeat();
+      paintAreaMarkers();
+      ensureHistory(true).then(() => { if (state.history) renderCompare(); }).catch(() => {});
+      return;
+    }
+    if (options.fresh) {
+      try { sessionStorage.removeItem(LIVE_CACHE_KEY); } catch (error) { /* ignore */ }
+    }
+    setStatus("Fetching the current model estimate…");
+    try {
+      if (state.areasPromise) {
+        state.areas = (await state.areasPromise) || state.areas;
+      }
+      if (token !== state.token) return;
+      const jobs = liveJobs(token);
+      await runPaced(jobs, token);
+      if (token !== state.token) return;
       const official = await applyCpcb(token);
       if (token !== state.token) return;
       await applyOpenaq(token);
       if (token !== state.token) return;
+      saveLiveCache();
       const usedOfficial = official && (official.cities || official.stations);
       setStatus(usedOfficial ? "Current air." : "Current air, model estimate.");
-      const areaToken = token;
-      loadAreaModels().then(() => {
-        if (areaToken !== state.token) return;
-        paintHeat();
+      state.sourceLine = modelSourceLine();
+      ensureHistory(true).then(() => {
+        if (token !== state.token || !state.history) return;
+        renderCompare();
         refreshPanels();
-        if (state.areaFocus) renderSelected();
-      });
+      }).catch(() => {});
     } catch (error) {
       if (token !== state.token) return;
       applyBlank("The air-quality feed did not respond.");
       setBanner(`${error.message} Check the connection and use Refresh.`);
       setStatus("Could not load the current estimate.");
       state.sourceLine = "";
+      hideLoadbar();
     } finally {
       if (token === state.token) {
         state.loading = false;
         render();
         paintHeat();
+        paintAreaMarkers();
       }
     }
   }
 
-  async function ensureHistory() {
+  function liveJobs(token) {
+    const hyd = [];
+    const rest = [];
+    state.locations.forEach((place) => {
+      if (place.place_name === "Hyderabad" || place.place_type === "hyderabad_station") hyd.push(place);
+      else rest.push(place);
+    });
+    const batches = [hyd, ...chunkList(rest, 16)].filter((batch) => batch.length);
+    const jobs = batches.map((batch, index) => () => runCityBatch(batch, token, index === 0));
+    collectAreaJobs().forEach((slice) => {
+      jobs.push(() => runAreaBatch(slice, token));
+    });
+    return jobs;
+  }
+
+  async function runCityBatch(batch, token, first) {
+    if (token !== state.token) return;
+    const payloads = await fetchModel(modelQuery({ past_hours: "80", forecast_hours: "1" }, batch));
+    if (token !== state.token) return;
+    if (payloads.length !== batch.length) return;
+    batch.forEach((place, index) => {
+      const payload = payloads[index];
+      const end = endFrom(payload, (ms) => ms <= Date.now());
+      const key = placeKey(place);
+      if (end == null) {
+        state.readings.set(key, { aqi: null, category: null, dominant: null, note: "No current hour in the feed.", when: "", source: "" });
+        return;
+      }
+      const dual = dualFromPayload(payload, end, place.place_type === "city");
+      state.payloads.set(key, { payload, end });
+      state.readings.set(key, faceReading({
+        when: prettyTime(new Date(end).toISOString()),
+        source: "About 45 km. Ozone is listed, and left out of the number.",
+        origin: "model",
+      }, dual));
+      if (dual.hourly) {
+        state.hourlyDual.set(key, dual.hourly);
+        state.hourly.set(place.place_name, dual.hourly[state.scale] || dual.hourly.in);
+      }
+    });
+    if (first) {
+      state.sourceLine = modelSourceLine();
+      setStatus("Current air, model estimate.");
+      ensureHistory(true).then(() => {
+        if (token !== state.token || !state.history) return;
+        renderCompare();
+      }).catch(() => {});
+    }
+    render();
+    paintHeat();
+  }
+
+  function collectAreaJobs() {
+    if (!state.areas) return [];
+    const pending = [];
+    Object.entries(state.areas.cities).forEach(([city, list]) => {
+      list.forEach((area) => {
+        const key = `${city}|${area.match}`;
+        if (state.areaReadings.has(key)) return;
+        pending.push({ city, area, key });
+      });
+    });
+    return chunkList(pending, 24);
+  }
+
+  async function runAreaBatch(slice, token) {
+    if (token !== state.token || !slice.length) return;
+    const need = [];
+    slice.forEach((job) => {
+      const near = nearestPlaceReading(job.area.latitude, job.area.longitude);
+      if (near) {
+        state.areaReadings.set(job.key, { ...near, scales: near.scales || null });
+        return;
+      }
+      need.push(job);
+    });
+    if (!need.length) {
+      paintAreaMarkers();
+      return;
+    }
+    const payloads = await fetchModel(areaQuery(need));
+    if (token !== state.token) return;
+    need.forEach((job, index) => {
+      if (state.areaReadings.get(job.key)?.origin === "cpcb") return;
+      const payload = payloads[index];
+      if (!payload) return;
+      const end = endFrom(payload, (ms) => ms <= Date.now());
+      if (end == null) return;
+      const dual = dualFromPayload(payload, end, false);
+      state.areaPayloads.set(job.key, { payload, end });
+      state.areaReadings.set(job.key, faceReading({
+        when: prettyTime(new Date(end).toISOString()),
+        source: "About 45 km. Nearby areas can share this number until a station reading is live.",
+        origin: "model",
+      }, dual));
+    });
+    paintAreaMarkers();
+    refreshPanels();
+  }
+
+  async function ensureHistory(quiet) {
     if (state.history) return;
-    setStatus("Opening the station archive…");
+    if (!quiet) setStatus("Opening the station archive…");
     const response = await fetch("data/history.json");
     if (!response.ok) throw new Error("The station archive did not load.");
     state.history = await response.json();
@@ -915,7 +1240,7 @@
     });
     $("mode-now").addEventListener("click", () => setMode("live"));
     $("mode-past").addEventListener("click", () => setMode("past"));
-    $("refresh").addEventListener("click", () => { if (state.mode === "live") loadLive(); });
+    $("refresh").addEventListener("click", () => { if (state.mode === "live") loadLive({ fresh: true }); });
     $("day").addEventListener("change", (event) => {
       state.date = event.target.value;
       if (state.mode === "past") loadPast(event.target.value);
@@ -1016,49 +1341,6 @@
       forecast_hours: "1",
     });
     return `https://air-quality-api.open-meteo.com/v1/air-quality?${params}`;
-  }
-
-  async function loadAreaModels() {
-    if (!state.areas) return;
-    const jobs = [];
-    Object.entries(state.areas.cities).forEach(([city, list]) => {
-      list.forEach((area) => {
-        const key = `${city}|${area.match}`;
-        const near = nearestPlaceReading(area.latitude, area.longitude);
-        if (near) state.areaReadings.set(key, near);
-        else jobs.push({ city, area, key });
-      });
-    });
-    applyAreaCpcb();
-    for (let index = 0; index < jobs.length; index += 40) {
-      const slice = jobs.slice(index, index + 40);
-      try {
-        const payloads = await fetchModel(areaQuery(slice));
-        slice.forEach((job, jobIndex) => {
-          if (state.areaReadings.get(job.key)?.origin === "cpcb") return;
-          const payload = payloads[jobIndex];
-          if (!payload) return;
-          const end = endFrom(payload, (ms) => ms <= Date.now());
-          if (end == null) return;
-          const scored = AQI.scorePayload(payload, end);
-          state.areaPayloads.set(job.key, { payload, end });
-          state.areaReadings.set(job.key, {
-            aqi: scored.aqi,
-            category: scored.category,
-            dominant: scored.dominant,
-            pollutants: scored.pollutants,
-            when: prettyTime(new Date(end).toISOString()),
-            source: "About 45 km. Nearby areas can share this number until a station reading is live.",
-            origin: "model",
-            note: scored.note,
-          });
-        });
-      } catch {
-        // An area with no feed stays empty. Nothing is filled in.
-      }
-    }
-    applyAreaCpcb();
-    paintAreaMarkers();
   }
 
   function areaPopup(area, reading) {
@@ -1174,25 +1456,36 @@
   }
 
   function rescoreStored() {
-    state.payloads.forEach((raw, key) => {
-      const prev = state.readings.get(key);
-      if (prev && (prev.origin === "cpcb" || prev.origin === "openaq")) return;
-      const scored = AQI.scorePayload(raw.payload, raw.end);
-      state.readings.set(key, {
-        ...(prev || {}),
-        aqi: scored.aqi,
-        category: scored.category,
-        dominant: scored.dominant,
-        pollutants: scored.pollutants,
-        origin: "model",
-        note: scored.note,
-      });
+    state.readings.forEach((reading, key) => {
+      if (!reading || reading.origin === "cpcb" || reading.origin === "openaq") return;
+      const raw = state.payloads.get(key);
+      if (raw) {
+        const scored = AQI.scorePayload(raw.payload, raw.end);
+        state.readings.set(key, {
+          ...reading,
+          aqi: scored.aqi,
+          category: scored.category,
+          dominant: scored.dominant,
+          pollutants: scored.pollutants,
+          origin: "model",
+          note: scored.note,
+        });
+        return;
+      }
+      if (reading.scales && reading.scales[state.scale]) {
+        state.readings.set(key, { ...reading, ...reading.scales[state.scale] });
+      }
     });
     state.locations.forEach((place) => {
       if (place.place_type !== "city") return;
-      const raw = state.payloads.get(placeKey(place));
-      if (!raw) return;
-      state.hourly.set(place.place_name, AQI.scoreSeries(raw.payload, raw.end, 48));
+      const key = placeKey(place);
+      const raw = state.payloads.get(key);
+      if (raw) {
+        state.hourly.set(place.place_name, AQI.scoreSeries(raw.payload, raw.end, 48));
+        return;
+      }
+      const dual = state.hourlyDual.get(key);
+      if (dual && dual[state.scale]) state.hourly.set(place.place_name, dual[state.scale]);
     });
     state.areaPayloads.forEach((raw, key) => {
       const prev = state.areaReadings.get(key);
@@ -1206,6 +1499,12 @@
         pollutants: scored.pollutants,
         origin: "model",
       });
+    });
+    state.areaReadings.forEach((reading, key) => {
+      if (!reading || state.areaPayloads.has(key)) return;
+      if (reading.scales && reading.scales[state.scale]) {
+        state.areaReadings.set(key, { ...reading, ...reading.scales[state.scale] });
+      }
     });
     state.readings.forEach((reading, key) => {
       if (!reading || !reading.aqiIn || !reading.conc) return;
@@ -1347,26 +1646,16 @@
         onArea: focusArea,
       });
       loadTrend();
+      state.areasPromise = fetch("data/areas.json").then((response) => (response.ok ? response.json() : null)).catch(() => null);
+      const camsPromise = fetch("data/cams_daily.json").then((response) => (response.ok ? response.json() : null)).catch(() => null);
       setMode("live");
-      Promise.all([
-        fetch("data/areas.json").then((response) => (response.ok ? response.json() : null)).catch(() => null),
-        fetch("data/cams_daily.json").then((response) => (response.ok ? response.json() : null)).catch(() => null),
-      ]).then(([areas, cams]) => {
+      Promise.all([state.areasPromise, camsPromise]).then(([areas, cams]) => {
         state.areas = areas;
         state.camsDaily = cams;
         buildAreaMarkers();
+        paintAreaMarkers();
         refreshPanels();
-        if (state.mode === "live") {
-          loadAreaModels().then(() => {
-            paintHeat();
-            refreshPanels();
-          });
-        }
       });
-      ensureHistory().then(() => {
-        if (state.history) renderCompare();
-        refreshPanels();
-      }).catch(() => {});
     } catch (error) {
       setBanner(error.message);
       setStatus("The page could not start.");

@@ -59,6 +59,11 @@
     <section class="workspace">
       <div class="map-frame">
         <div id="map" role="region" aria-label="Map of Indian cities"></div>
+        <div class="loadbar" id="loadbar" hidden>
+          <p class="loadbar-text" id="loadbar-text">Loading live air data</p>
+          <div class="loadbar-track" aria-hidden="true"><span id="loadbar-fill"></span></div>
+          <p class="loadbar-count" id="loadbar-count"></p>
+        </div>
       </div>
       <aside class="rail" aria-label="Hyderabad reading, legend, and place table">
         <p class="status" id="status" aria-live="polite">Loading places</p>

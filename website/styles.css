@@ -144,6 +144,7 @@ main { padding: 12px 16px 8px; }
 }
 
 .map-frame {
+  position: relative;
   height: 100%;
   min-height: 0;
   border: 1px solid var(--glass-line);
@@ -151,6 +152,48 @@ main { padding: 12px 16px 8px; }
   overflow: hidden;
   background: #0e1013;
   box-shadow: 0 18px 50px rgba(0, 0, 0, 0.35);
+}
+.loadbar {
+  position: absolute;
+  left: 14px;
+  bottom: 16px;
+  z-index: 500;
+  width: min(280px, calc(100% - 28px));
+  padding: 10px 12px 9px;
+  border-radius: 14px;
+  background: var(--glass);
+  border: 1px solid var(--glass-line);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+  backdrop-filter: blur(16px);
+  pointer-events: none;
+}
+.loadbar[hidden] { display: none; }
+.loadbar-text {
+  margin: 0;
+  font-family: var(--display);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  font-size: 0.95rem;
+}
+.loadbar-count {
+  margin: 6px 0 0;
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 0.72rem;
+}
+.loadbar-track {
+  margin-top: 8px;
+  height: 3px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+}
+.loadbar-track span {
+  display: block;
+  height: 100%;
+  width: 0;
+  border-radius: 99px;
+  background: #c4a15a;
 }
 #map, #hyd-map { height: 100%; min-height: 0; background: #0e1013; }
 
