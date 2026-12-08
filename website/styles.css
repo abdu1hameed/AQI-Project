@@ -151,13 +151,13 @@ main { padding: 12px 16px 8px; }
   background: #0e1013;
   box-shadow: 0 18px 50px rgba(0, 0, 0, 0.35);
 }
-.map-stage #map { position: absolute; inset: 0; height: auto; }
+.map-stage #map { position: absolute; inset: 0; z-index: 0; height: auto; }
 .loadbar {
   position: absolute;
   left: 50%;
   bottom: 58px;
   transform: translateX(-50%);
-  z-index: 6;
+  z-index: 30;
   width: min(280px, calc(100% - 28px));
   padding: 10px 12px 9px;
   border-radius: 14px;
@@ -734,7 +734,7 @@ button.cal-day:hover { transform: translateY(-3px); box-shadow: 0 8px 16px rgba(
 
 .float-card {
   position: absolute;
-  z-index: 6;
+  z-index: 30;
   left: 14px;
   top: 14px;
   width: min(340px, calc(100% - 28px));
@@ -742,10 +742,9 @@ button.cal-day:hover { transform: translateY(-3px); box-shadow: 0 8px 16px rgba(
   overflow: auto;
   padding: 16px 16px 12px;
   border-radius: 18px;
-  background: rgba(16, 18, 22, 0.82);
+  background: #1a1e24;
   border: 1px solid var(--glass-line);
-  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.4);
-  backdrop-filter: blur(18px);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
 }
 .sheet-handle { display: none; }
 .map-title {
@@ -788,7 +787,7 @@ button.cal-day:hover { transform: translateY(-3px); box-shadow: 0 8px 16px rgba(
 
 .map-search {
   position: absolute;
-  z-index: 7;
+  z-index: 30;
   top: 14px;
   right: 14px;
   display: flex;
@@ -803,7 +802,7 @@ button.cal-day:hover { transform: translateY(-3px); box-shadow: 0 8px 16px rgba(
   padding: 0 42px 0 14px;
   border-radius: 999px;
   border: 1px solid var(--glass-line);
-  background: rgba(16, 18, 22, 0.88);
+  background: #1a1e24;
   outline: none;
 }
 .search input:focus { border-color: rgba(255,255,255,0.28); }
@@ -849,14 +848,14 @@ button.cal-day:hover { transform: translateY(-3px); box-shadow: 0 8px 16px rgba(
   height: 42px;
   border-radius: 999px;
   border: 1px solid var(--glass-line);
-  background: rgba(16, 18, 22, 0.88);
+  background: #1a1e24;
   padding: 0 12px;
   cursor: pointer;
 }
 
 .map-dock {
   position: absolute;
-  z-index: 6;
+  z-index: 30;
   right: 14px;
   bottom: 18px;
   display: flex;
@@ -868,7 +867,7 @@ button.cal-day:hover { transform: translateY(-3px); box-shadow: 0 8px 16px rgba(
   height: 42px;
   border-radius: 50%;
   border: 1px solid var(--glass-line);
-  background: rgba(16, 18, 22, 0.9);
+  background: #1a1e24;
   color: #e6e4df;
   cursor: pointer;
   display: grid;
@@ -883,13 +882,13 @@ button.cal-day:hover { transform: translateY(-3px); box-shadow: 0 8px 16px rgba(
 }
 .scalebar {
   position: absolute;
-  z-index: 6;
+  z-index: 30;
   left: 14px;
   bottom: 16px;
   width: min(360px, calc(100% - 80px));
   padding: 8px 10px 6px;
   border-radius: 12px;
-  background: rgba(16, 18, 22, 0.78);
+  background: #1a1e24;
   border: 1px solid var(--glass-line);
 }
 .scalebar-fill { height: 8px; border-radius: 99px; }
@@ -933,12 +932,20 @@ button.cal-day:hover { transform: translateY(-3px); box-shadow: 0 8px 16px rgba(
 .stand-legend i { width: 10px; height: 10px; border-radius: 99px; display: inline-block; }
 .month-scroll { overflow-x: auto; }
 .month-table { width: max-content; min-width: 100%; border-collapse: separate; border-spacing: 0; font-size: 0.78rem; }
-.month-table th, .month-table td { padding: 7px 6px; text-align: center; white-space: nowrap; background: #16191d; }
-.month-table th button { border: 0; background: transparent; padding: 0; cursor: pointer; color: var(--muted); font-size: 0.72rem; }
-.month-table .sticky-rank, .month-table .sticky-name { position: sticky; z-index: 1; text-align: left; }
+.month-table th, .month-table td { padding: 7px 6px; text-align: center; white-space: nowrap; background: #16191d; color: #e6e4df; }
+.month-table button {
+  border: 0;
+  background: transparent;
+  color: #e6e4df;
+  padding: 0;
+  cursor: pointer;
+  font-size: 0.82rem;
+}
+.month-table th button { color: #b7b2a9; font-size: 0.72rem; }
+.month-table .sticky-rank, .month-table .sticky-name { position: sticky; z-index: 2; text-align: left; background: #14171b; }
 .month-table .sticky-rank { left: 0; min-width: 42px; }
-.month-table .sticky-name { left: 42px; min-width: 150px; box-shadow: 8px 0 10px rgba(0,0,0,0.25); }
-.month-table .sticky-name button { display: flex; gap: 8px; align-items: center; color: var(--text); font-size: 0.82rem; }
+.month-table .sticky-name { left: 42px; min-width: 168px; box-shadow: 8px 0 10px rgba(0,0,0,0.25); }
+.month-table .sticky-name button { display: flex; gap: 8px; align-items: center; color: #f2efe8; font-size: 0.82rem; background: transparent; }
 .month-table .sticky-name small { display: block; color: var(--muted); font-size: 0.68rem; font-weight: 400; }
 .flag { width: 16px; height: 11px; border-radius: 1px; flex: none; }
 .aqi-pill {
@@ -1006,7 +1013,7 @@ button.cal-day:hover { transform: translateY(-3px); box-shadow: 0 8px 16px rgba(
     width: auto;
     max-height: 74vh;
     border-radius: 18px 18px 0 0;
-    transform: translateY(calc(100% - 92px));
+    transform: translateY(calc(100% - 230px));
     padding-top: 8px;
   }
   .float-card.open { transform: none; }
@@ -1020,7 +1027,7 @@ button.cal-day:hover { transform: translateY(-3px); box-shadow: 0 8px 16px rgba(
     cursor: pointer;
   }
   .grip { width: 42px; height: 4px; border-radius: 99px; background: rgba(255,255,255,0.28); }
-  .map-dock { bottom: 104px; right: 10px; }
-  .scalebar { display: none; }
-  .loadbar { bottom: 108px; width: min(240px, 70%); }
+  .map-dock { bottom: 246px; right: 10px; }
+  .scalebar { left: 10px; right: 64px; bottom: 242px; width: auto; }
+  .loadbar { bottom: 300px; width: min(240px, 70%); }
 }
