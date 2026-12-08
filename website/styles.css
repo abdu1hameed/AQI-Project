@@ -931,8 +931,16 @@ button.cal-day:hover { transform: translateY(-3px); box-shadow: 0 8px 16px rgba(
 .stand-legend span { display: inline-flex; align-items: center; gap: 5px; }
 .stand-legend i { width: 10px; height: 10px; border-radius: 99px; display: inline-block; }
 .month-scroll { overflow-x: auto; }
-.month-table { width: max-content; min-width: 100%; border-collapse: separate; border-spacing: 0; font-size: 0.78rem; }
-.month-table th, .month-table td { padding: 7px 6px; text-align: center; white-space: nowrap; background: #16191d; color: #e6e4df; }
+.month-table {
+  width: max-content;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 0.78rem;
+  table-layout: fixed;
+}
+.month-table th, .month-table td { padding: 7px 4px; text-align: center; white-space: nowrap; background: #16191d; color: #e6e4df; }
+.month-table th:nth-child(3), .month-table td:nth-child(3) { width: 88px; }
+.month-table th:nth-child(n+4), .month-table td:nth-child(n+4) { width: 56px; }
 .month-table button {
   border: 0;
   background: transparent;

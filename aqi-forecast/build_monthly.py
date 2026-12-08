@@ -92,6 +92,14 @@ def mean_of(values, minimum):
     return sum(picked) / len(picked)
 
 
+def cap_sub(concentration, knots):
+    """CPCB and EPA both stop the published index at 500."""
+    value = live.sub_index(concentration, knots)
+    if value is None:
+        return None
+    return min(500.0, value)
+
+
 def score_day(hours):
     """hours is a list of 24 values (or fewer) in clock order, for one pollutant."""
     pm25 = mean_of(hours["pm2_5"], 16)
@@ -101,18 +109,22 @@ def score_day(hours):
     co_tail = hours["carbon_monoxide"][-8:]
     co = mean_of(co_tail, 6)
     co_mg = None if co is None else co / 1000
-    indian = live.indicative_aqi({
-        "pm2_5": pm25,
-        "pm10": pm10,
-        "no2": no2,
-        "so2": so2,
-        "co_mg": co_mg,
-        "o3": None,
-    })
+    subs = {
+        "PM2.5": cap_sub(pm25, live.PM25_KNOTS),
+        "PM10": cap_sub(pm10, live.PM10_KNOTS),
+        "NO2": cap_sub(no2, live.NO2_KNOTS),
+        "SO2": cap_sub(so2, live.SO2_KNOTS),
+        "CO": cap_sub(co_mg, live.CO_KNOTS),
+    }
+    available = {name: value for name, value in subs.items() if value is not None}
+    has_particulate = "PM2.5" in available or "PM10" in available
+    indian = None
+    if len(available) >= live.MIN_POLLUTANTS and has_particulate:
+        indian = min(500, live.round_half_up(max(available.values())))
     us_parts = [epa_index(pm25, US_PM25), epa_index(pm10, US_PM10)]
-    us_parts = [value for value in us_parts if value is not None]
-    us = None if not us_parts else live.round_half_up(max(us_parts))
-    return indian["indicative_indian_aqi"], us
+    us_parts = [min(500.0, value) for value in us_parts if value is not None]
+    us = None if not us_parts else min(500, live.round_half_up(max(us_parts)))
+    return indian, us
 
 
 def absorb(store, names, body, now):
@@ -177,7 +189,7 @@ def pack_scale(days, years):
         count = 0
         for month in range(1, 13):
             prefix = f"{year}-{month:02d}"
-            values = [value for key, value in days.items() if key.startswith(prefix)]
+            values = [min(500, value) for key, value in days.items() if key.startswith(prefix)]
             if not values:
                 months.append(None)
                 continue
@@ -221,6 +233,12 @@ def main() -> None:
     if len(places) < 60:
         raise SystemExit(f"Expected the city pins, found {len(places)}.")
     end = datetime.now(KOLKATA).date()
+    if "--repack" in sys.argv:
+        if not CACHE.exists():
+            raise SystemExit("No daily cache to repack. Run with --full first.")
+        store = json.loads(CACHE.read_text(encoding="utf-8"))
+        write_out(store, ARCHIVE_START, end)
+        return
     full = "--full" in sys.argv or not OUT.exists()
     if CACHE.exists() and "--fresh" not in sys.argv:
         store = json.loads(CACHE.read_text(encoding="utf-8"))

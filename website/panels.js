@@ -167,7 +167,7 @@ const Panels = (() => {
     }
     const scalePick = $("month-scale");
     if (scalePick) scalePick.value = scale;
-    note.textContent = "Monthly averages from the CAMS atmospheric model (~45 km grid); station readings may differ.";
+    note.textContent = "Monthly averages from the CAMS atmospheric model (~45 km grid); station readings may differ. Cities that share one model cell, such as Gurugram, Noida and Faridabad, can show the same values.";
   }
 
   const CAPITALS = [
