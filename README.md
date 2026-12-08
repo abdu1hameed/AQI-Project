@@ -14,9 +14,9 @@ AQI is the Air Quality Index: one number for how polluted the air was. A lower n
 - Daily means for 21 cities. Each series includes every calendar day in its range. Days with no measurement stay empty.
 - Hyderabad's six stations kept as separate daily series, plus a chart.
 - Cleaned copies of the city and station tables. A gap of 1, 2, or 3 days is filled only when both neighbouring days have a reading. Longer gaps stay empty, including Mumbai's long stretch, so a date can still be reported as no reading. Each day with an AQI value gets a category. Values above 400, including those above 1000, are Severe.
-- A live snapshot: one indicative Indian AQI for each of the 21 cities and each Hyderabad station.
-- Map locations for those cities and for Hyderabad's six stations, in `data/map_locations.csv`.
-- A static website in `website/` with a map of the 21 cities, area markers when you zoom into a city, a light AQI colour layer, a Hyderabad station close-up, a calendar, the latest hours, a ranking of these cities, health notes, and a switch between current air and a past date.
+- A live snapshot: one indicative AQI for each city on the map and each Hyderabad station. The archive itself is still the original 21 cities.
+- Map locations for the state and union-territory capitals, other large cities, and Hyderabad's six stations, in `data/map_locations.csv`.
+- A static website in `website/` with those cities, area markers when you zoom into a city, a moving regional haze, a Hyderabad station close-up, a calendar, the latest hours, city and state rankings, health notes, an Indian / US AQI switch, and a switch between current air and a past date.
 
 ## AQI categories
 
@@ -62,6 +62,10 @@ Then open http://localhost:8000.
 `python aqi-forecast/build_website_data.py` rewrites the JSON after the archive tables change. It also builds Hyderabad’s daily CAMS series from August 2022, used by the trend chart.
 
 A city pin uses a CPCB reading when `website/data/cpcb_latest.json` is less than six hours old, and so does each Hyderabad station. The city figure is the median of that city’s stations. An even count averages the two middle values and rounds half up. The pollutant list is the station nearest the median. Other pins stay on the model. To fill that file, create an API key at [data.gov.in](https://data.gov.in/) (sign in, then Profile, then API Key) and add it as a repository secret named `DATA_GOV_IN_API_KEY`. The hourly workflow `.github/workflows/cpcb.yml` reads that secret and pages through the real-time AQI resource for the cities on the map. City names are matched with a small alias list, such as Bengaluru/Bangalore, Delhi/New Delhi, and Gurugram/Gurgaon. If the secret is missing, the workflow does nothing. The key is not stored in the site.
+
+The header switch chooses Indian National AQI or US EPA AQI. Indian is the default. The choice is kept in `localStorage` and in `?scale=us`. On the US scale, the current model number uses EPA NowCast on the last 12 hours of PM2.5 and PM10 (2024 PM2.5 breakpoints). Ozone from the model stays out of both numbers. Days that only have a stored Indian CAMS figure, with no PM2.5, stay blank on the US calendar instead of being relabelled.
+
+`python aqi-forecast/fetch_openaq.py` can write `website/data/openaq_latest.json` when the environment has `OPENAQ_API_KEY`. OpenAQ v3 returns 401 without that header. If the key is missing the script leaves the file alone. A fresh file is used for cities that do not already have a fresh CPCB reading, and the pin is tagged OpenAQ station. aqicn/WAQI needs its own token (`WAQI_TOKEN`); that feed is not wired.
 
 ## Data scripts
 

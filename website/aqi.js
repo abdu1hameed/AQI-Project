@@ -40,8 +40,54 @@
     return Math.floor(value + 0.5);
   }
 
+  const US_BANDS = [
+    { name: "Good", range: "0–50", color: "#00e400", ink: "#102010" },
+    { name: "Moderate", range: "51–100", color: "#ffff00", ink: "#1c1c08" },
+    { name: "Unhealthy for Sensitive Groups", range: "101–150", color: "#ff7e00", ink: "#1c1004" },
+    { name: "Unhealthy", range: "151–200", color: "#ff0000", ink: "#fff4f4" },
+    { name: "Very Unhealthy", range: "201–300", color: "#8f3f97", ink: "#f7eef8" },
+    { name: "Hazardous", range: "301–500", color: "#7e0023", ink: "#f8eef1" },
+  ];
+
+  const US_BREAKS = {
+    pm25: [
+      [0, 9.0, 0, 50], [9.1, 35.4, 51, 100], [35.5, 55.4, 101, 150],
+      [55.5, 125.4, 151, 200], [125.5, 225.4, 201, 300], [225.5, 325.4, 301, 500],
+    ],
+    pm10: [
+      [0, 54, 0, 50], [55, 154, 51, 100], [155, 254, 101, 150],
+      [255, 354, 151, 200], [355, 424, 201, 300], [425, 604, 301, 500],
+    ],
+    no2: [
+      [0, 53, 0, 50], [54, 100, 51, 100], [101, 360, 101, 150],
+      [361, 649, 151, 200], [650, 1249, 201, 300], [1250, 2049, 301, 500],
+    ],
+    so2: [
+      [0, 35, 0, 50], [36, 75, 51, 100], [76, 185, 101, 150],
+      [186, 304, 151, 200], [305, 604, 201, 300], [605, 1004, 301, 500],
+    ],
+    co: [
+      [0, 4.4, 0, 50], [4.5, 9.4, 51, 100], [9.5, 12.4, 101, 150],
+      [12.5, 15.4, 151, 200], [15.5, 30.4, 201, 300], [30.5, 50.4, 301, 500],
+    ],
+    o3: [
+      [0, 0.054, 0, 50], [0.055, 0.070, 51, 100], [0.071, 0.085, 101, 150],
+      [0.086, 0.105, 151, 200], [0.106, 0.200, 201, 300], [0.201, 0.604, 301, 500],
+    ],
+  };
+
+  let scale = "in";
+
   function categoryFor(aqi) {
     if (aqi == null || Number.isNaN(aqi)) return null;
+    if (scale === "us") {
+      if (aqi <= 50) return "Good";
+      if (aqi <= 100) return "Moderate";
+      if (aqi <= 150) return "Unhealthy for Sensitive Groups";
+      if (aqi <= 200) return "Unhealthy";
+      if (aqi <= 300) return "Very Unhealthy";
+      return "Hazardous";
+    }
     if (aqi <= 50) return "Good";
     if (aqi <= 100) return "Satisfactory";
     if (aqi <= 200) return "Moderate";
@@ -50,8 +96,41 @@
     return "Severe";
   }
 
+  function bands() {
+    return scale === "us" ? US_BANDS : BANDS;
+  }
+
   function bandStyle(name) {
-    return BANDS.find((band) => band.name === name) || EMPTY;
+    return bands().find((band) => band.name === name)
+      || BANDS.find((band) => band.name === name)
+      || US_BANDS.find((band) => band.name === name)
+      || EMPTY;
+  }
+
+  function hexRgb(hex) {
+    const value = hex.replace("#", "");
+    return [0, 2, 4].map((offset) => parseInt(value.slice(offset, offset + 2), 16));
+  }
+
+  function rgb(aqi) {
+    const list = bands();
+    const stops = list.map((band) => {
+      const nums = String(band.range).match(/\d+/g) || ["0"];
+      return [Number(nums[0]), hexRgb(band.color)];
+    });
+    const value = Math.max(0, aqi);
+    let lower = stops[0];
+    let upper = stops[stops.length - 1];
+    for (let i = 1; i < stops.length; i += 1) {
+      if (value <= stops[i][0]) {
+        lower = stops[i - 1];
+        upper = stops[i];
+        break;
+      }
+    }
+    const span = upper[0] - lower[0] || 1;
+    const t = Math.max(0, Math.min(1, (value - lower[0]) / span));
+    return lower[1].map((channel, index) => Math.round(channel + (upper[1][index] - channel) * t));
   }
 
   function indicative(concentrations) {
@@ -90,9 +169,133 @@
     return picked.reduce((sum, value) => sum + value, 0) / picked.length;
   }
 
+  function epaIndex(concentration, breaks) {
+    if (concentration == null || Number.isNaN(concentration) || concentration < 0) return null;
+    const first = breaks[0];
+    if (concentration <= first[1]) {
+      return ((first[3] - first[2]) / (first[1] - first[0])) * (concentration - first[0]) + first[2];
+    }
+    for (let i = 1; i < breaks.length; i += 1) {
+      const band = breaks[i];
+      if (concentration <= band[1]) {
+        const conc = Math.max(concentration, band[0]);
+        return ((band[3] - band[2]) / (band[1] - band[0])) * (conc - band[0]) + band[2];
+      }
+    }
+    const last = breaks[breaks.length - 1];
+    return ((last[3] - last[2]) / (last[1] - last[0])) * (concentration - last[0]) + last[2];
+  }
+
+  function nowCast(newestFirst) {
+    const recent = newestFirst.slice(0, 3).filter((value) => value != null && value >= 0);
+    if (recent.length < 2) return null;
+    const pairs = [];
+    newestFirst.slice(0, 12).forEach((value, index) => {
+      if (value != null && value >= 0) pairs.push({ value, index });
+    });
+    if (pairs.length < 2) return null;
+    const nums = pairs.map((pair) => pair.value);
+    const high = Math.max(...nums);
+    const low = Math.min(...nums);
+    let weight = high > 0 ? 1 - (high - low) / high : 1;
+    if (weight < 0.5) weight = 0.5;
+    let num = 0;
+    let den = 0;
+    pairs.forEach((pair) => {
+      const w = weight ** pair.index;
+      num += pair.value * w;
+      den += w;
+    });
+    return den ? num / den : null;
+  }
+
+  function trailing(times, values, endMs, count) {
+    const out = [];
+    for (let hour = 0; hour < count; hour += 1) {
+      const target = endMs - hour * 3600000;
+      let found = null;
+      for (let i = 0; i < times.length; i += 1) {
+        if (Math.abs(times[i] - target) < 1000) {
+          found = values[i];
+          break;
+        }
+      }
+      out.push(found);
+    }
+    return out;
+  }
+
+  function latestHour(times, values, endMs) {
+    let best = null;
+    let bestTime = -Infinity;
+    for (let i = 0; i < times.length; i += 1) {
+      if (values[i] == null || times[i] > endMs || times[i] < endMs - 3 * 3600000) continue;
+      if (times[i] > bestTime) {
+        bestTime = times[i];
+        best = values[i];
+      }
+    }
+    return best;
+  }
+
+  function usFromParts(parts) {
+    const available = parts.filter(([, value]) => value != null);
+    const hasPm = available.some(([name]) => name === "PM2.5" || name === "PM10");
+    if (!hasPm) {
+      return { aqi: null, category: null, dominant: null, note: "Not enough pollutant data for an AQI.", parts };
+    }
+    const worst = Math.max(...available.map(([, value]) => value));
+    const dominant = available.filter(([, value]) => value === worst).map(([name]) => name).join(" and ");
+    const aqi = roundHalfUp(worst);
+    return { aqi, category: categoryFor(aqi), dominant, note: "", parts };
+  }
+
+  function scoreUs(times, hourly, endMs) {
+    const pm25 = nowCast(trailing(times, hourly.pm2_5, endMs, 12));
+    const pm10 = nowCast(trailing(times, hourly.pm10, endMs, 12));
+    const pm25v = pm25 == null ? null : Math.round(pm25 * 10) / 10;
+    const pm10v = pm10 == null ? null : Math.round(pm10);
+    const no2 = latestHour(times, hourly.nitrogen_dioxide, endMs);
+    const so2 = latestHour(times, hourly.sulphur_dioxide, endMs);
+    const coUg = windowMean(times, hourly.carbon_monoxide, endMs, 8, 6);
+    const o3 = windowMean(times, hourly.ozone, endMs, 8, 6);
+    const pairs = [
+      ["PM2.5", epaIndex(pm25v, US_BREAKS.pm25)],
+      ["PM10", epaIndex(pm10v, US_BREAKS.pm10)],
+      ["NO2", no2 == null ? null : epaIndex(no2 / 1.88, US_BREAKS.no2)],
+      ["SO2", so2 == null ? null : epaIndex(so2 / 2.62, US_BREAKS.so2)],
+      ["CO", coUg == null ? null : epaIndex((coUg / 1000) / 1.145, US_BREAKS.co)],
+      ["O3", o3 == null ? null : epaIndex(o3 / 1960, US_BREAKS.o3)],
+    ];
+    const scored = usFromParts(pairs.filter(([name]) => name !== "O3"));
+    scored.parts = pairs;
+    const pollutants = [
+      { name: "PM2.5", value: pm25v, unit: "µg/m³" },
+      { name: "PM10", value: pm10v, unit: "µg/m³" },
+      { name: "NO2", value: no2, unit: "µg/m³" },
+      { name: "SO2", value: so2, unit: "µg/m³" },
+      { name: "CO", value: coUg == null ? null : coUg / 1000, unit: "mg/m³" },
+      { name: "O3", value: o3, unit: "µg/m³", model: true },
+    ].map((row) => ({
+      ...row,
+      sub: pairs.find(([name]) => name === row.name)[1],
+      model: row.name === "O3",
+    }));
+    return { ...scored, pollutants, time: new Date(endMs).toISOString() };
+  }
+
+  function usFromDaily(pm25, pm10) {
+    const pairs = [
+      ["PM2.5", epaIndex(pm25, US_BREAKS.pm25)],
+      ["PM10", epaIndex(pm10, US_BREAKS.pm10)],
+    ];
+    return usFromParts(pairs);
+  }
+
   function scorePayload(payload, endMs) {
     const hourly = payload.hourly;
     const times = hourly.time.map((stamp) => Date.parse(`${stamp}+05:30`));
+    if (scale === "us") return scoreUs(times, hourly, endMs);
     const pm25 = windowMean(times, hourly.pm2_5, endMs, 24, 16);
     const pm10 = windowMean(times, hourly.pm10, endMs, 24, 16);
     const no2 = windowMean(times, hourly.nitrogen_dioxide, endMs, 24, 16);
@@ -149,6 +352,11 @@
     KNOTS,
     categoryFor,
     bandStyle,
+    bands,
+    rgb,
+    setScale(next) { scale = next === "us" ? "us" : "in"; },
+    getScale() { return scale; },
+    usFromDaily,
     indicative,
     windowMean,
     scorePayload,

@@ -10,6 +10,9 @@ const Charts = (() => {
   ];
 
   function colorFor(aqi) {
+    if (typeof AQI !== "undefined" && AQI.categoryFor && AQI.bandStyle) {
+      return AQI.bandStyle(AQI.categoryFor(aqi)).color;
+    }
     const band = BANDS.find((item) => aqi <= item.max);
     return band ? band.color : "#6e6a64";
   }

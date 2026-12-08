@@ -22,10 +22,96 @@ const Panels = (() => {
     Shillong: "Meghalaya",
     Thiruvananthapuram: "Kerala",
     Visakhapatnam: "Andhra Pradesh",
+    Itanagar: "Arunachal Pradesh",
+    Raipur: "Chhattisgarh",
+    Panaji: "Goa",
+    Gandhinagar: "Gujarat",
+    Shimla: "Himachal Pradesh",
+    Ranchi: "Jharkhand",
+    Imphal: "Manipur",
+    Kohima: "Nagaland",
+    Bhubaneswar: "Odisha",
+    Gangtok: "Sikkim",
+    Agartala: "Tripura",
+    Dehradun: "Uttarakhand",
+    "Port Blair": "Andaman and Nicobar Islands",
+    Daman: "Dadra and Nagar Haveli and Daman and Diu",
+    Srinagar: "Jammu and Kashmir",
+    Leh: "Ladakh",
+    Kavaratti: "Lakshadweep",
+    Puducherry: "Puducherry",
+    Kanpur: "Uttar Pradesh",
+    Noida: "Uttar Pradesh",
+    Ghaziabad: "Uttar Pradesh",
+    Varanasi: "Uttar Pradesh",
+    Agra: "Uttar Pradesh",
+    Gaya: "Bihar",
+    Muzaffarpur: "Bihar",
+    Jamshedpur: "Jharkhand",
+    Dhanbad: "Jharkhand",
+    Cuttack: "Odisha",
+    Bhilai: "Chhattisgarh",
+    Jodhpur: "Rajasthan",
+    Kota: "Rajasthan",
+    Udaipur: "Rajasthan",
+    Indore: "Madhya Pradesh",
+    Gwalior: "Madhya Pradesh",
+    Pune: "Maharashtra",
+    Nagpur: "Maharashtra",
+    Surat: "Gujarat",
+    Vadodara: "Gujarat",
+    Ludhiana: "Punjab",
+    Gurugram: "Haryana",
+    Faridabad: "Haryana",
+    Mysuru: "Karnataka",
+    Madurai: "Tamil Nadu",
+    Vijayawada: "Andhra Pradesh",
+    Warangal: "Telangana",
+    Silchar: "Assam",
+    Haridwar: "Uttarakhand",
   };
   const WEEK = ["M", "T", "W", "T", "F", "S", "S"];
   const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
-  const ui = { year: 2026, month: 11, hours: 24, shape: "bars", rank: "worst", condition: "Asthma" };
+  const ui = { year: 2026, month: 11, hours: 24, shape: "bars", rank: "worst", board: "cities", condition: "Asthma" };
+
+  const CAPITALS = [
+    ["Andhra Pradesh", "Amaravati"],
+    ["Arunachal Pradesh", "Itanagar"],
+    ["Assam", "Guwahati"],
+    ["Bihar", "Patna"],
+    ["Chhattisgarh", "Raipur"],
+    ["Goa", "Panaji"],
+    ["Gujarat", "Gandhinagar"],
+    ["Haryana", "Chandigarh"],
+    ["Himachal Pradesh", "Shimla"],
+    ["Jharkhand", "Ranchi"],
+    ["Karnataka", "Bengaluru"],
+    ["Kerala", "Thiruvananthapuram"],
+    ["Madhya Pradesh", "Bhopal"],
+    ["Maharashtra", "Mumbai"],
+    ["Manipur", "Imphal"],
+    ["Meghalaya", "Shillong"],
+    ["Mizoram", "Aizawl"],
+    ["Nagaland", "Kohima"],
+    ["Odisha", "Bhubaneswar"],
+    ["Punjab", "Chandigarh"],
+    ["Rajasthan", "Jaipur"],
+    ["Sikkim", "Gangtok"],
+    ["Tamil Nadu", "Chennai"],
+    ["Telangana", "Hyderabad"],
+    ["Tripura", "Agartala"],
+    ["Uttar Pradesh", "Lucknow"],
+    ["Uttarakhand", "Dehradun"],
+    ["West Bengal", "Kolkata"],
+    ["Andaman and Nicobar Islands", "Port Blair"],
+    ["Chandigarh", "Chandigarh"],
+    ["Dadra and Nagar Haveli and Daman and Diu", "Daman"],
+    ["Delhi", "Delhi"],
+    ["Jammu and Kashmir", "Srinagar"],
+    ["Ladakh", "Leh"],
+    ["Lakshadweep", "Kavaratti"],
+    ["Puducherry", "Puducherry"],
+  ];
 
   const CONDITIONS = {
     Asthma: {
@@ -97,11 +183,8 @@ const Panels = (() => {
       return `<section class="cal-month${focus}"><h3>${name}</h3><div class="cal-dow">${WEEK.map((letter) => `<span>${letter}</span>`).join("")}</div><div class="cal-days">${cells}</div></section>`;
     }).join("");
     const legend = $("cal-legend");
-    if (legend && !legend.childElementCount) {
-      legend.innerHTML = AQI.BANDS.map((band) => {
-        const range = band.name === "Severe" ? "401–500" : band.range;
-        return `<span><i style="background:${band.color}"></i>${band.name} ${range}</span>`;
-      }).join("");
+    if (legend) {
+      legend.innerHTML = AQI.bands().map((band) => `<span><i style="background:${band.color}"></i>${band.name} ${band.range}</span>`).join("");
     }
   }
 
@@ -123,7 +206,8 @@ const Panels = (() => {
       if (point.aqi > high.aqi) high = point;
     });
     chips.innerHTML = `<span class="chip">Min ${Math.round(low.aqi)} · ${esc(low.clock)}</span><span class="chip">Max ${Math.round(high.aqi)} · ${esc(high.clock)}</span>`;
-    note.textContent = `${ui.hours} hours for ${model.cityName}, from the model. Each bar is that hour's Indian AQI. Ozone is left out of the number.`;
+    const scaleName = AQI.getScale() === "us" ? "US AQI (NowCast for particles)" : "Indian AQI";
+    note.textContent = `${ui.hours} hours for ${model.cityName}, from the model. Each bar is that hour's ${scaleName}. Ozone is left out of the number.`;
   }
 
   function gauge(aqi, category) {
@@ -135,12 +219,33 @@ const Panels = (() => {
     return `<svg class="gauge" viewBox="0 0 52 36" aria-hidden="true"><path d="M6 30 A20 20 0 0 1 46 30" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="5.5" stroke-linecap="round"></path><path d="M6 30 A20 20 0 0 1 46 30" fill="none" stroke="${color}" stroke-width="5.5" stroke-linecap="round" stroke-dasharray="${dash} ${length}" style="filter:drop-shadow(0 0 4px ${color})"></path><text x="26" y="28" text-anchor="middle">${label}</text></svg>`;
   }
 
+  function adviceBucket(category) {
+    return {
+      Good: "Good",
+      Satisfactory: "Satisfactory",
+      Moderate: "Moderate",
+      "Unhealthy for Sensitive Groups": "Moderate",
+      Poor: "Poor",
+      Unhealthy: "Poor",
+      "Very Poor": "Very Poor",
+      "Very Unhealthy": "Very Poor",
+      Severe: "Severe",
+      Hazardous: "Severe",
+    }[category] || "Moderate";
+  }
+
   function ranks(model) {
-    const rows = model.cities.filter((city) => city.aqi != null).slice();
+    const source = ui.board === "states" ? (model.capitals || []) : model.cities;
+    const rows = source.filter((city) => city.aqi != null).slice();
     rows.sort((a, b) => ui.rank === "best" ? a.aqi - b.aqi : b.aqi - a.aqi);
-    $("rank-heading").textContent = ui.rank === "best" ? "Cleanest cities right now" : "Most polluted cities right now";
+    const noun = ui.board === "states" ? "states" : "cities";
+    $("rank-heading").textContent = ui.rank === "best" ? `Cleanest ${noun} right now` : `Most polluted ${noun} right now`;
     const when = rows.map((city) => city.when).find(Boolean) || "";
-    $("rank-note").textContent = `Ranked only among the ${model.cities.length} cities on this map.${when ? ` Updated ${when}.` : ""} The multiple is PM2.5 against the WHO 24-hour guideline of 15 µg/m³.`;
+    const scope = ui.board === "states"
+      ? "One row per state and union territory, using that capital. Chandigarh is shared by Punjab, Haryana, and the union territory."
+      : `The city list on this map (${model.cities.length} places), not a national inventory.`;
+    const scaleLabel = AQI.getScale() === "us" ? "US AQI" : "Indian AQI";
+    $("rank-note").textContent = `${scope}${when ? ` Updated ${when}.` : ""} ${scaleLabel}. The multiple is PM2.5 against the WHO 24-hour guideline of 15 µg/m³.`;
     $("ranks").innerHTML = rows.map((city, index) => {
       const who = city.pm25 == null ? "—" : `${(city.pm25 / 15).toFixed(1)}× WHO`;
       return `<li class="rank-row">
@@ -162,22 +267,23 @@ const Panels = (() => {
       "Very Poor": ["Stay indoors more of the day.", "Mask up for the commute.", "Skip outdoor sport.", "Run a purifier in the room you use most, if you have one."],
       Severe: ["Avoid outdoor activity, including light effort.", "Mask if you must go out.", "Windows stay shut.", "Schools and offices do better keeping people indoors."],
     };
-    return lines[category] || lines.Moderate;
+    return lines[adviceBucket(category)] || lines.Moderate;
   }
 
   function health(model) {
     const reading = model.reading;
     const pm = pm25Of(reading);
     const category = reading && reading.category ? reading.category : "No reading";
+    const bucket = adviceBucket(category);
     const perDay = pm == null ? null : pm / 22;
     const card = $("health-card");
     card.innerHTML = `<p class="kicker">${esc(model.cityName)}</p>
       <p class="cig">${perDay == null ? "—" : perDay.toFixed(1)} <span>cigarettes / day</span></p>
       <p class="cig-span">${perDay == null ? "Needs a PM2.5 reading." : `${(perDay * 7).toFixed(1)} this week · ${(perDay * 30).toFixed(0)} this month`}</p>
       <p class="chart-note">Berkeley Earth's rough rule: about 22 µg/m³ of PM2.5 over a day is one cigarette. It is a comparison, not a dose.</p>
-      <ul class="advice">${adviceFor(category).map((line) => `<li>${esc(line)}</li>`).join("")}</ul>`;
+      <ul class="advice">${adviceFor(bucket).map((line) => `<li>${esc(line)}</li>`).join("")}</ul>`;
     const condition = CONDITIONS[ui.condition];
-    const risk = condition.risk[category] || "—";
+    const risk = condition.risk[adviceBucket(category)] || "—";
     $("health-panel").innerHTML = `<p class="risk">Risk for ${esc(ui.condition)} on a ${esc(category)} day: <strong style="color:${bandColor(category)}">${esc(risk)}</strong></p>
       <div class="do-grid"><div><h3>Worth doing</h3><ul>${condition.do.map((line) => `<li>${esc(line)}</li>`).join("")}</ul></div>
       <div><h3>Skip</h3><ul>${condition.dont.map((line) => `<li>${esc(line)}</li>`).join("")}</ul></div></div>
@@ -186,7 +292,7 @@ const Panels = (() => {
 
   function solutions(model) {
     const category = model.reading && model.reading.category ? model.reading.category : "Moderate";
-    const hard = ["Poor", "Very Poor", "Severe"].includes(category);
+    const hard = ["Poor", "Very Poor", "Severe", "Unhealthy", "Very Unhealthy", "Hazardous"].includes(category);
     const cards = [
       ["Home", iconHome(), hard ? "Shut the windows, and run a purifier in one room if you already have one. Wet-mop instead of sweeping dust up." : "Air the rooms when the number is in this range. A plant does not clean a Severe day, so don't count on one."],
       ["Commute", iconRoad(), hard ? "Mask for the longer ride. Close the car vents if the road is thick with it, and recirculate." : "The usual commute is fine. A mask is there if the bus stand feels heavy."],
@@ -227,13 +333,15 @@ const Panels = (() => {
     ranks(model);
     health(model);
     solutions(model);
-    document.querySelectorAll("#hours-24, #hours-48, #shape-bars, #shape-line, #rank-worst, #rank-best").forEach((button) => {
+    document.querySelectorAll("#hours-24, #hours-48, #shape-bars, #shape-line, #rank-worst, #rank-best, #rank-cities, #rank-states").forEach((button) => {
       const on = (button.id === "hours-24" && ui.hours === 24)
         || (button.id === "hours-48" && ui.hours === 48)
         || (button.id === "shape-bars" && ui.shape === "bars")
         || (button.id === "shape-line" && ui.shape === "line")
         || (button.id === "rank-worst" && ui.rank === "worst")
-        || (button.id === "rank-best" && ui.rank === "best");
+        || (button.id === "rank-best" && ui.rank === "best")
+        || (button.id === "rank-cities" && ui.board === "cities")
+        || (button.id === "rank-states" && ui.board === "states");
       button.setAttribute("aria-checked", on ? "true" : "false");
     });
     document.querySelectorAll("#health-tabs button").forEach((button) => {
@@ -267,6 +375,8 @@ const Panels = (() => {
     $("shape-line").addEventListener("click", () => { ui.shape = "line"; handlers.refresh(); });
     $("rank-worst").addEventListener("click", () => { ui.rank = "worst"; handlers.refresh(); });
     $("rank-best").addEventListener("click", () => { ui.rank = "best"; handlers.refresh(); });
+    $("rank-cities").addEventListener("click", () => { ui.board = "cities"; handlers.refresh(); });
+    $("rank-states").addEventListener("click", () => { ui.board = "states"; handlers.refresh(); });
     $("ranks").addEventListener("click", (event) => {
       const button = event.target.closest("[data-city]");
       if (button) handlers.onCity(button.dataset.city);
@@ -285,5 +395,5 @@ const Panels = (() => {
     });
   }
 
-  return { mount, render, STATES };
+  return { mount, render, STATES, CAPITALS };
 })();

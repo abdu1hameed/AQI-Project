@@ -1097,13 +1097,6 @@
         "match": "kukrail picnic spot-1"
       },
       {
-        "name": "Gomti Nagar",
-        "latitude": 26.852876,
-        "longitude": 80.998851,
-        "kind": "locality",
-        "match": "gomti nagar"
-      },
-      {
         "name": "Aliganj",
         "latitude": 26.886632,
         "longitude": 80.93681,
@@ -1406,6 +1399,1058 @@
         "longitude": 83.320937,
         "kind": "locality",
         "match": "maddilapalem"
+      }
+    ],
+    "Itanagar": [
+      {
+        "name": "Naharlagun",
+        "latitude": 27.099706,
+        "longitude": 93.624836,
+        "kind": "locality",
+        "match": "naharlagun"
+      },
+      {
+        "name": "Ganga Market",
+        "latitude": 27.087243,
+        "longitude": 93.611041,
+        "kind": "locality",
+        "match": "ganga market"
+      }
+    ],
+    "Raipur": [
+      {
+        "name": "AIIMS",
+        "latitude": 21.258815,
+        "longitude": 81.578979,
+        "kind": "station",
+        "match": "aiims"
+      },
+      {
+        "name": "Siltara Phase-II",
+        "latitude": 21.371751,
+        "longitude": 81.664929,
+        "kind": "station",
+        "match": "siltara phase-ii"
+      },
+      {
+        "name": "Krishak Nagar",
+        "latitude": 21.237755,
+        "longitude": 81.705301,
+        "kind": "station",
+        "match": "krishak nagar"
+      },
+      {
+        "name": "Bhatagaon New ISBT",
+        "latitude": 21.219665,
+        "longitude": 81.630094,
+        "kind": "station",
+        "match": "bhatagaon new isbt"
+      }
+    ],
+    "Panaji": [
+      {
+        "name": "Fontainhas",
+        "latitude": 15.496656,
+        "longitude": 73.831081,
+        "kind": "locality",
+        "match": "fontainhas"
+      },
+      {
+        "name": "Campal",
+        "latitude": 15.494117,
+        "longitude": 73.81957,
+        "kind": "locality",
+        "match": "campal"
+      },
+      {
+        "name": "Miramar",
+        "latitude": 15.482757,
+        "longitude": 73.809349,
+        "kind": "locality",
+        "match": "miramar"
+      }
+    ],
+    "Gandhinagar": [
+      {
+        "name": "Sector-10",
+        "latitude": 23.221714,
+        "longitude": 72.654328,
+        "kind": "station",
+        "match": "sector-10"
+      },
+      {
+        "name": "IIPHG Lekawada",
+        "latitude": 23.243639,
+        "longitude": 72.68994,
+        "kind": "station",
+        "match": "iiphg lekawada"
+      },
+      {
+        "name": "GIFT City",
+        "latitude": 23.163798,
+        "longitude": 72.677768,
+        "kind": "station",
+        "match": "gift city"
+      }
+    ],
+    "Shimla": [
+      {
+        "name": "The Ridge",
+        "latitude": 31.104805,
+        "longitude": 77.174026,
+        "kind": "locality",
+        "match": "the ridge"
+      },
+      {
+        "name": "Sanjauli",
+        "latitude": 31.102868,
+        "longitude": 77.193873,
+        "kind": "locality",
+        "match": "sanjauli"
+      }
+    ],
+    "Ranchi": [
+      {
+        "name": "Doranda",
+        "latitude": 23.33597,
+        "longitude": 85.325,
+        "kind": "locality",
+        "match": "doranda"
+      },
+      {
+        "name": "Harmu",
+        "latitude": 23.360813,
+        "longitude": 85.306037,
+        "kind": "locality",
+        "match": "harmu"
+      },
+      {
+        "name": "Lalpur",
+        "latitude": 23.375328,
+        "longitude": 85.338436,
+        "kind": "locality",
+        "match": "lalpur"
+      },
+      {
+        "name": "Morabadi",
+        "latitude": 23.390876,
+        "longitude": 85.327824,
+        "kind": "locality",
+        "match": "morabadi"
+      }
+    ],
+    "Imphal": [
+      {
+        "name": "Manipur University",
+        "latitude": 24.752424,
+        "longitude": 93.928622,
+        "kind": "station",
+        "match": "manipur university"
+      },
+      {
+        "name": "DM College of Science",
+        "latitude": 24.820739,
+        "longitude": 93.942308,
+        "kind": "station",
+        "match": "dm college of science"
+      }
+    ],
+    "Kohima": [
+      {
+        "name": "PWD Juction",
+        "latitude": 25.663541,
+        "longitude": 94.098988,
+        "kind": "station",
+        "match": "pwd juction"
+      }
+    ],
+    "Bhubaneswar": [
+      {
+        "name": "Lingraj Mandir",
+        "latitude": 20.24079,
+        "longitude": 85.836784,
+        "kind": "station",
+        "match": "lingraj mandir"
+      },
+      {
+        "name": "Patia",
+        "latitude": 20.34652,
+        "longitude": 85.8163,
+        "kind": "station",
+        "match": "patia"
+      }
+    ],
+    "Gangtok": [
+      {
+        "name": "Zero Point GICI",
+        "latitude": 27.33853,
+        "longitude": 88.614099,
+        "kind": "station",
+        "match": "zero point gici"
+      }
+    ],
+    "Agartala": [
+      {
+        "name": "Kunjaban",
+        "latitude": 23.862828,
+        "longitude": 91.288736,
+        "kind": "station",
+        "match": "kunjaban"
+      },
+      {
+        "name": "Bardowali",
+        "latitude": 23.81755,
+        "longitude": 91.272697,
+        "kind": "station",
+        "match": "bardowali"
+      }
+    ],
+    "Dehradun": [
+      {
+        "name": "Doon University",
+        "latitude": 30.269444,
+        "longitude": 78.044167,
+        "kind": "station",
+        "match": "doon university"
+      }
+    ],
+    "Port Blair": [
+      {
+        "name": "Aberdeen Bazaar",
+        "latitude": 11.671333,
+        "longitude": 92.740557,
+        "kind": "locality",
+        "match": "aberdeen bazaar"
+      },
+      {
+        "name": "Haddo",
+        "latitude": 11.681207,
+        "longitude": 92.720947,
+        "kind": "locality",
+        "match": "haddo"
+      }
+    ],
+    "Daman": [
+      {
+        "name": "Nani Daman",
+        "latitude": 20.417244,
+        "longitude": 72.837414,
+        "kind": "locality",
+        "match": "nani daman"
+      },
+      {
+        "name": "Moti Daman",
+        "latitude": 20.406264,
+        "longitude": 72.834604,
+        "kind": "locality",
+        "match": "moti daman"
+      }
+    ],
+    "Srinagar": [
+      {
+        "name": "Rajbagh",
+        "latitude": 34.066206,
+        "longitude": 74.81982,
+        "kind": "station",
+        "match": "rajbagh"
+      }
+    ],
+    "Leh": [
+      {
+        "name": "Chubi",
+        "latitude": 34.169707,
+        "longitude": 77.587105,
+        "kind": "locality",
+        "match": "chubi"
+      }
+    ],
+    "Kavaratti": [],
+    "Puducherry": [
+      {
+        "name": "Jawahar Nagar",
+        "latitude": 11.9309,
+        "longitude": 79.8027,
+        "kind": "station",
+        "match": "jawahar nagar"
+      }
+    ],
+    "Kanpur": [
+      {
+        "name": "Nehru Nagar",
+        "latitude": 26.470314,
+        "longitude": 80.322986,
+        "kind": "station",
+        "match": "nehru nagar"
+      },
+      {
+        "name": "IITK",
+        "latitude": 26.511739,
+        "longitude": 80.235136,
+        "kind": "station",
+        "match": "iitk"
+      },
+      {
+        "name": "NSI Kalyanpur",
+        "latitude": 26.509954,
+        "longitude": 80.249612,
+        "kind": "station",
+        "match": "nsi kalyanpur"
+      },
+      {
+        "name": "FTI Kidwai Nagar",
+        "latitude": 26.428282,
+        "longitude": 80.327067,
+        "kind": "station",
+        "match": "fti kidwai nagar"
+      }
+    ],
+    "Noida": [
+      {
+        "name": "Sector-1",
+        "latitude": 28.5898,
+        "longitude": 77.3101,
+        "kind": "station",
+        "match": "sector-1"
+      },
+      {
+        "name": "Sector",
+        "latitude": 28.544761,
+        "longitude": 77.323126,
+        "kind": "station",
+        "match": "sector"
+      },
+      {
+        "name": "Knowledge Park",
+        "latitude": 28.47272,
+        "longitude": 77.482,
+        "kind": "station",
+        "match": "knowledge park"
+      },
+      {
+        "name": "Sector-116",
+        "latitude": 28.56923,
+        "longitude": 77.393848,
+        "kind": "station",
+        "match": "sector-116"
+      }
+    ],
+    "Ghaziabad": [
+      {
+        "name": "Vasundhara",
+        "latitude": 28.660335,
+        "longitude": 77.357256,
+        "kind": "station",
+        "match": "vasundhara"
+      },
+      {
+        "name": "Sanjay Nagar",
+        "latitude": 28.685382,
+        "longitude": 77.453839,
+        "kind": "station",
+        "match": "sanjay nagar"
+      },
+      {
+        "name": "Indirapuram",
+        "latitude": 28.646233,
+        "longitude": 77.358075,
+        "kind": "station",
+        "match": "indirapuram"
+      },
+      {
+        "name": "Loni",
+        "latitude": 28.757294,
+        "longitude": 77.278792,
+        "kind": "station",
+        "match": "loni"
+      }
+    ],
+    "Varanasi": [
+      {
+        "name": "IESD Banaras Hindu University",
+        "latitude": 25.262326,
+        "longitude": 82.995408,
+        "kind": "station",
+        "match": "iesd banaras hindu university"
+      },
+      {
+        "name": "Ardhali Bazar",
+        "latitude": 25.350599,
+        "longitude": 82.908307,
+        "kind": "station",
+        "match": "ardhali bazar"
+      },
+      {
+        "name": "Bhelupur",
+        "latitude": 25.301778,
+        "longitude": 82.996789,
+        "kind": "station",
+        "match": "bhelupur"
+      },
+      {
+        "name": "Maldahiya",
+        "latitude": 25.32393,
+        "longitude": 82.99687,
+        "kind": "station",
+        "match": "maldahiya"
+      }
+    ],
+    "Agra": [
+      {
+        "name": "Sanjay Palace",
+        "latitude": 27.198658,
+        "longitude": 78.005981,
+        "kind": "station",
+        "match": "sanjay palace"
+      },
+      {
+        "name": "Motilal Nehru NIT, Prayagraj",
+        "latitude": 25.494,
+        "longitude": 81.863,
+        "kind": "station",
+        "match": "motilal nehru nit, prayagraj"
+      },
+      {
+        "name": "Jhunsi, Prayagraj",
+        "latitude": 25.425602,
+        "longitude": 81.917152,
+        "kind": "station",
+        "match": "jhunsi, prayagraj"
+      },
+      {
+        "name": "Shastripuram",
+        "latitude": 27.19862,
+        "longitude": 77.92066,
+        "kind": "station",
+        "match": "shastripuram"
+      },
+      {
+        "name": "Manoharpur",
+        "latitude": 27.23711,
+        "longitude": 78.01936,
+        "kind": "station",
+        "match": "manoharpur"
+      },
+      {
+        "name": "Sector-3B Avas Vikas Colony",
+        "latitude": 27.19412,
+        "longitude": 77.96237,
+        "kind": "station",
+        "match": "sector-3b avas vikas colony"
+      },
+      {
+        "name": "Rohta",
+        "latitude": 27.106972,
+        "longitude": 78.000111,
+        "kind": "station",
+        "match": "rohta"
+      },
+      {
+        "name": "Nagar Nigam, Prayagraj",
+        "latitude": 25.449199,
+        "longitude": 81.82736,
+        "kind": "station",
+        "match": "nagar nigam, prayagraj"
+      },
+      {
+        "name": "Shahjahan Garden",
+        "latitude": 27.169338,
+        "longitude": 78.03582,
+        "kind": "station",
+        "match": "shahjahan garden"
+      },
+      {
+        "name": "SDM Office_Khagra, Kishanganj",
+        "latitude": 26.08813,
+        "longitude": 87.938403,
+        "kind": "station",
+        "match": "sdm office_khagra, kishanganj"
+      }
+    ],
+    "Gaya": [
+      {
+        "name": "Collectorate",
+        "latitude": 24.7955,
+        "longitude": 84.9994,
+        "kind": "station",
+        "match": "collectorate"
+      },
+      {
+        "name": "SFTI Kusdihra",
+        "latitude": 24.762518,
+        "longitude": 84.982348,
+        "kind": "station",
+        "match": "sfti kusdihra"
+      },
+      {
+        "name": "Kareemganj",
+        "latitude": 24.792403,
+        "longitude": 84.992416,
+        "kind": "station",
+        "match": "kareemganj"
+      }
+    ],
+    "Muzaffarpur": [
+      {
+        "name": "Muzaffarpur Collectorate",
+        "latitude": 26.1209,
+        "longitude": 85.3647,
+        "kind": "station",
+        "match": "muzaffarpur collectorate"
+      },
+      {
+        "name": "Buddha Colony",
+        "latitude": 26.11442,
+        "longitude": 85.39813,
+        "kind": "station",
+        "match": "buddha colony"
+      },
+      {
+        "name": "MIT-Daudpur Kothi",
+        "latitude": 26.140335,
+        "longitude": 85.365019,
+        "kind": "station",
+        "match": "mit-daudpur kothi"
+      }
+    ],
+    "Jamshedpur": [
+      {
+        "name": "Bistupur",
+        "latitude": 22.794128,
+        "longitude": 86.183442,
+        "kind": "locality",
+        "match": "bistupur"
+      },
+      {
+        "name": "Sakchi",
+        "latitude": 22.805628,
+        "longitude": 86.208609,
+        "kind": "locality",
+        "match": "sakchi"
+      },
+      {
+        "name": "Kadma",
+        "latitude": 22.81024,
+        "longitude": 86.172299,
+        "kind": "locality",
+        "match": "kadma"
+      }
+    ],
+    "Dhanbad": [
+      {
+        "name": "Sardar Patel Nagar",
+        "latitude": 23.80569,
+        "longitude": 86.44268,
+        "kind": "station",
+        "match": "sardar patel nagar"
+      },
+      {
+        "name": "Kalakusuma",
+        "latitude": 23.811548,
+        "longitude": 86.481238,
+        "kind": "station",
+        "match": "kalakusuma"
+      }
+    ],
+    "Cuttack": [
+      {
+        "name": "CDA Area",
+        "latitude": 20.48891,
+        "longitude": 85.84768,
+        "kind": "station",
+        "match": "cda area"
+      }
+    ],
+    "Bhilai": [
+      {
+        "name": "Civic Center",
+        "latitude": 21.185571,
+        "longitude": 81.343175,
+        "kind": "station",
+        "match": "civic center"
+      },
+      {
+        "name": "Hathkhoj",
+        "latitude": 21.224231,
+        "longitude": 81.40835,
+        "kind": "station",
+        "match": "hathkhoj"
+      },
+      {
+        "name": "32Bungalows",
+        "latitude": 21.194815,
+        "longitude": 81.31477,
+        "kind": "station",
+        "match": "32bungalows"
+      }
+    ],
+    "Jodhpur": [
+      {
+        "name": "Collectorate",
+        "latitude": 26.268249,
+        "longitude": 73.019385,
+        "kind": "station",
+        "match": "collectorate"
+      },
+      {
+        "name": "Samrat Ashok Udhyan",
+        "latitude": 26.253384,
+        "longitude": 72.976571,
+        "kind": "station",
+        "match": "samrat ashok udhyan"
+      },
+      {
+        "name": "Jhalamand",
+        "latitude": 26.215415,
+        "longitude": 73.070156,
+        "kind": "station",
+        "match": "jhalamand"
+      },
+      {
+        "name": "Digari Kalan",
+        "latitude": 26.29581,
+        "longitude": 73.082283,
+        "kind": "station",
+        "match": "digari kalan"
+      },
+      {
+        "name": "Mandor",
+        "latitude": 26.358805,
+        "longitude": 73.047444,
+        "kind": "station",
+        "match": "mandor"
+      }
+    ],
+    "Kota": [
+      {
+        "name": "Shrinath Puram",
+        "latitude": 25.14389,
+        "longitude": 75.821256,
+        "kind": "station",
+        "match": "shrinath puram"
+      },
+      {
+        "name": "Nayapura",
+        "latitude": 25.196024,
+        "longitude": 75.855668,
+        "kind": "station",
+        "match": "nayapura"
+      },
+      {
+        "name": "Dhanmandi",
+        "latitude": 25.16409,
+        "longitude": 75.858137,
+        "kind": "station",
+        "match": "dhanmandi"
+      }
+    ],
+    "Udaipur": [
+      {
+        "name": "Ashok Nagar",
+        "latitude": 24.588617,
+        "longitude": 73.63214,
+        "kind": "station",
+        "match": "ashok nagar"
+      }
+    ],
+    "Indore": [
+      {
+        "name": "Chhoti Gwaltoli",
+        "latitude": 22.431,
+        "longitude": 75.5213,
+        "kind": "station",
+        "match": "chhoti gwaltoli"
+      },
+      {
+        "name": "Vijay Nagar Scheme-78",
+        "latitude": 22.76726,
+        "longitude": 75.8871,
+        "kind": "station",
+        "match": "vijay nagar scheme-78"
+      },
+      {
+        "name": "Residency Area",
+        "latitude": 22.7084,
+        "longitude": 75.8815,
+        "kind": "station",
+        "match": "residency area"
+      },
+      {
+        "name": "Regional Park",
+        "latitude": 22.678,
+        "longitude": 75.8559,
+        "kind": "station",
+        "match": "regional park"
+      },
+      {
+        "name": "Maguda Nagar",
+        "latitude": 22.7524,
+        "longitude": 75.8872,
+        "kind": "station",
+        "match": "maguda nagar"
+      }
+    ],
+    "Gwalior": [
+      {
+        "name": "City Center",
+        "latitude": 26.203442,
+        "longitude": 78.193251,
+        "kind": "station",
+        "match": "city center"
+      },
+      {
+        "name": "Phool Bagh",
+        "latitude": 26.210536,
+        "longitude": 78.171,
+        "kind": "station",
+        "match": "phool bagh"
+      },
+      {
+        "name": "Maharaj Bada",
+        "latitude": 26.200388,
+        "longitude": 78.147714,
+        "kind": "station",
+        "match": "maharaj bada"
+      },
+      {
+        "name": "Deen Dayal Nagar",
+        "latitude": 26.259242,
+        "longitude": 78.216432,
+        "kind": "station",
+        "match": "deen dayal nagar"
+      }
+    ],
+    "Pune": [
+      {
+        "name": "Karve Road",
+        "latitude": 18.501174,
+        "longitude": 73.816553,
+        "kind": "station",
+        "match": "karve road"
+      },
+      {
+        "name": "Mhada Colony",
+        "latitude": 18.57304,
+        "longitude": 73.927715,
+        "kind": "station",
+        "match": "mhada colony"
+      },
+      {
+        "name": "Alandi",
+        "latitude": 18.675076,
+        "longitude": 73.892743,
+        "kind": "station",
+        "match": "alandi"
+      },
+      {
+        "name": "Bhosari",
+        "latitude": 18.640051,
+        "longitude": 73.848956,
+        "kind": "station",
+        "match": "bhosari"
+      },
+      {
+        "name": "Hadapsar",
+        "latitude": 18.501793,
+        "longitude": 73.927532,
+        "kind": "station",
+        "match": "hadapsar"
+      },
+      {
+        "name": "Transport Nagar-Nigdi",
+        "latitude": 18.664282,
+        "longitude": 73.763966,
+        "kind": "station",
+        "match": "transport nagar-nigdi"
+      },
+      {
+        "name": "Revenue Colony-Shivajinagar",
+        "latitude": 18.530085,
+        "longitude": 73.849598,
+        "kind": "station",
+        "match": "revenue colony-shivajinagar"
+      },
+      {
+        "name": "MIT-Kothrud",
+        "latitude": 18.517754,
+        "longitude": 73.821488,
+        "kind": "station",
+        "match": "mit-kothrud"
+      },
+      {
+        "name": "Katraj Dairy",
+        "latitude": 18.45445,
+        "longitude": 73.854155,
+        "kind": "station",
+        "match": "katraj dairy"
+      },
+      {
+        "name": "Savitribai Phule Pune University",
+        "latitude": 18.547056,
+        "longitude": 73.826908,
+        "kind": "station",
+        "match": "savitribai phule pune university"
+      },
+      {
+        "name": "Bhumkar Nagar",
+        "latitude": 18.60577,
+        "longitude": 73.749976,
+        "kind": "station",
+        "match": "bhumkar nagar"
+      },
+      {
+        "name": "Panchawati_Pashan",
+        "latitude": 18.536457,
+        "longitude": 73.805454,
+        "kind": "station",
+        "match": "panchawati_pashan"
+      }
+    ],
+    "Nagpur": [
+      {
+        "name": "Opp GPO Civil Lines",
+        "latitude": 21.152875,
+        "longitude": 79.051753,
+        "kind": "station",
+        "match": "opp gpo civil lines"
+      },
+      {
+        "name": "Ambazari",
+        "latitude": 21.121801,
+        "longitude": 79.04952,
+        "kind": "station",
+        "match": "ambazari"
+      },
+      {
+        "name": "Ram Nagar",
+        "latitude": 21.143383,
+        "longitude": 79.048912,
+        "kind": "station",
+        "match": "ram nagar"
+      },
+      {
+        "name": "Mahal",
+        "latitude": 21.14472,
+        "longitude": 79.107595,
+        "kind": "station",
+        "match": "mahal"
+      }
+    ],
+    "Surat": [
+      {
+        "name": "Science Center",
+        "latitude": 21.170046,
+        "longitude": 72.795405,
+        "kind": "station",
+        "match": "science center"
+      }
+    ],
+    "Vadodara": [
+      {
+        "name": "Alkapuri",
+        "latitude": 22.310173,
+        "longitude": 73.175689,
+        "kind": "locality",
+        "match": "alkapuri"
+      },
+      {
+        "name": "Fatehgunj",
+        "latitude": 22.323947,
+        "longitude": 73.188538,
+        "kind": "locality",
+        "match": "fatehgunj"
+      },
+      {
+        "name": "Manjalpur",
+        "latitude": 22.27839,
+        "longitude": 73.197474,
+        "kind": "locality",
+        "match": "manjalpur"
+      }
+    ],
+    "Ludhiana": [
+      {
+        "name": "Punjab Agricultural University",
+        "latitude": 30.9028,
+        "longitude": 75.8086,
+        "kind": "station",
+        "match": "punjab agricultural university"
+      }
+    ],
+    "Gurugram": [
+      {
+        "name": "Sector-51",
+        "latitude": 28.4227,
+        "longitude": 77.0667,
+        "kind": "station",
+        "match": "sector-51"
+      },
+      {
+        "name": "Vikas Sadan",
+        "latitude": 28.450124,
+        "longitude": 77.026305,
+        "kind": "station",
+        "match": "vikas sadan"
+      },
+      {
+        "name": "NISE Gwal Pahari",
+        "latitude": 28.422681,
+        "longitude": 77.148944,
+        "kind": "station",
+        "match": "nise gwal pahari"
+      },
+      {
+        "name": "Teri Gram",
+        "latitude": 28.4275,
+        "longitude": 77.1465,
+        "kind": "station",
+        "match": "teri gram"
+      }
+    ],
+    "Faridabad": [
+      {
+        "name": "Sector- 16A",
+        "latitude": 28.408842,
+        "longitude": 77.309908,
+        "kind": "station",
+        "match": "sector- 16a"
+      },
+      {
+        "name": "New Industrial Town",
+        "latitude": 28.39072,
+        "longitude": 77.30059,
+        "kind": "station",
+        "match": "new industrial town"
+      },
+      {
+        "name": "Sector 30",
+        "latitude": 28.4417,
+        "longitude": 77.3217,
+        "kind": "station",
+        "match": "sector 30"
+      },
+      {
+        "name": "Sector 11",
+        "latitude": 28.376058,
+        "longitude": 77.315741,
+        "kind": "station",
+        "match": "sector 11"
+      }
+    ],
+    "Mysuru": [
+      {
+        "name": "Hebbal 1st Stage",
+        "latitude": 12.21041,
+        "longitude": 76.37376,
+        "kind": "station",
+        "match": "hebbal 1st stage"
+      }
+    ],
+    "Madurai": [
+      {
+        "name": "Goripalayam",
+        "latitude": 9.932412,
+        "longitude": 78.13046,
+        "kind": "locality",
+        "match": "goripalayam"
+      },
+      {
+        "name": "KK Nagar",
+        "latitude": 9.934513,
+        "longitude": 78.14693,
+        "kind": "locality",
+        "match": "kk nagar"
+      },
+      {
+        "name": "Anna Nagar",
+        "latitude": 9.921675,
+        "longitude": 78.148137,
+        "kind": "locality",
+        "match": "anna nagar"
+      },
+      {
+        "name": "Simmakkal",
+        "latitude": 9.924921,
+        "longitude": 78.121088,
+        "kind": "locality",
+        "match": "simmakkal"
+      }
+    ],
+    "Vijayawada": [
+      {
+        "name": "PWD Grounds",
+        "latitude": 16.507014,
+        "longitude": 80.627767,
+        "kind": "station",
+        "match": "pwd grounds"
+      },
+      {
+        "name": "Kanuru",
+        "latitude": 16.486692,
+        "longitude": 80.699436,
+        "kind": "station",
+        "match": "kanuru"
+      },
+      {
+        "name": "HB Colony",
+        "latitude": 16.536107,
+        "longitude": 80.594233,
+        "kind": "station",
+        "match": "hb colony"
+      },
+      {
+        "name": "Rajiv Gandhi Park",
+        "latitude": 16.509717,
+        "longitude": 80.612222,
+        "kind": "station",
+        "match": "rajiv gandhi park"
+      },
+      {
+        "name": "Rajiv Nagar",
+        "latitude": 16.554731,
+        "longitude": 80.64911,
+        "kind": "station",
+        "match": "rajiv nagar"
+      }
+    ],
+    "Warangal": [
+      {
+        "name": "Hanamkonda",
+        "latitude": 18.004114,
+        "longitude": 79.556778,
+        "kind": "locality",
+        "match": "hanamkonda"
+      },
+      {
+        "name": "Kazipet",
+        "latitude": 17.96638,
+        "longitude": 79.496932,
+        "kind": "locality",
+        "match": "kazipet"
+      }
+    ],
+    "Silchar": [
+      {
+        "name": "Tarapur",
+        "latitude": 24.82827,
+        "longitude": 92.79525,
+        "kind": "station",
+        "match": "tarapur"
+      }
+    ],
+    "Haridwar": [
+      {
+        "name": "Har Ki Pauri",
+        "latitude": 29.956638,
+        "longitude": 78.170862,
+        "kind": "locality",
+        "match": "har ki pauri"
+      },
+      {
+        "name": "Jwalapur",
+        "latitude": 29.92837,
+        "longitude": 78.120782,
+        "kind": "locality",
+        "match": "jwalapur"
       }
     ]
   }

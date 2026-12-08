@@ -4,13 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Air quality in India</title>
-  <meta name="description" content="Current and past air quality for 21 Indian cities and six Hyderabad monitoring stations.">
+  <meta name="description" content="Current and past air quality for Indian state capitals, major cities, and Hyderabad's monitoring stations.">
   <meta name="theme-color" content="#121417">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="icon" href="favicon-32.png" type="image/png" sizes="32x32">
   <link rel="apple-touch-icon" href="apple-touch-icon.png" sizes="180x180">
   <meta property="og:title" content="Air quality in India">
-  <meta property="og:description" content="Current and past air quality for 21 Indian cities and six Hyderabad monitoring stations.">
+  <meta property="og:description" content="Current and past air quality for Indian state capitals, major cities, and Hyderabad's monitoring stations.">
   <meta property="og:image" content="https://abdu1hameed.github.io/AQI-Project/og-image.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
@@ -18,7 +18,7 @@
   <meta property="og:type" content="website">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Air quality in India">
-  <meta name="twitter:description" content="Current and past air quality for 21 Indian cities and six Hyderabad monitoring stations.">
+  <meta name="twitter:description" content="Current and past air quality for Indian state capitals, major cities, and Hyderabad's monitoring stations.">
   <meta name="twitter:image" content="https://abdu1hameed.github.io/AQI-Project/og-image.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -34,6 +34,10 @@
       <p class="subtitle">India, Hyderabad in detail</p>
     </div>
     <div class="controls">
+      <div class="switch" role="radiogroup" aria-label="AQI scale">
+        <button type="button" data-scale="in" role="radio" aria-checked="true">AQI (IN)</button>
+        <button type="button" data-scale="us" role="radio" aria-checked="false">AQI (US)</button>
+      </div>
       <div class="switch" role="radiogroup" aria-label="Which day to show">
         <button type="button" id="mode-now" role="radio" aria-checked="true">Current</button>
         <button type="button" id="mode-past" role="radio" aria-checked="false">Past date</button>
@@ -139,6 +143,14 @@
     <section class="panel ranks-block" aria-labelledby="rank-heading">
       <div class="section-head">
         <h2 id="rank-heading">Most polluted cities right now</h2>
+        <div class="switch" role="group" aria-label="What is ranked">
+          <button type="button" id="rank-cities" role="radio" aria-checked="true">Cities</button>
+          <button type="button" id="rank-states" role="radio" aria-checked="false">States</button>
+        </div>
+        <div class="switch" role="group" aria-label="AQI scale">
+          <button type="button" data-scale="in" role="radio" aria-checked="true">AQI (IN)</button>
+          <button type="button" data-scale="us" role="radio" aria-checked="false">AQI (US)</button>
+        </div>
         <div class="switch" role="group" aria-label="Rank direction">
           <button type="button" id="rank-worst" role="radio" aria-checked="true">Most polluted</button>
           <button type="button" id="rank-best" role="radio" aria-checked="false">Cleanest</button>

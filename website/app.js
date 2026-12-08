@@ -34,6 +34,9 @@
     hourly: new Map(),
     camsDaily: null,
     cpcbData: null,
+    payloads: new Map(),
+    areaPayloads: new Map(),
+    scale: "in",
   };
 
   const $ = (id) => document.getElementById(id);
@@ -169,6 +172,7 @@
   function originLabel(reading) {
     if (!reading || reading.aqi == null) return "";
     if (reading.origin === "cpcb") return "CPCB station";
+    if (reading.origin === "openaq") return "OpenAQ station";
     if (reading.origin === "model") return "Model estimate";
     return "";
   }
@@ -289,7 +293,7 @@
   }
 
   function renderLegend() {
-    const counts = new Map(AQI.BANDS.map((band) => [band.name, 0]));
+    const counts = new Map(AQI.bands().map((band) => [band.name, 0]));
     let empty = 0;
     state.locations.forEach((place) => {
       const reading = readingOf(place);
@@ -297,7 +301,7 @@
         counts.set(reading.category, counts.get(reading.category) + 1);
       } else empty += 1;
     });
-    const rows = AQI.BANDS.map((band) => `
+    const rows = AQI.bands().map((band) => `
       <li>
         <span class="swatch" style="background:${band.color}"></span>
         <span>${band.name} <span class="range">${band.range}</span></span>
@@ -472,11 +476,17 @@
       ...item,
       sub: AQI.subIndex(item.value, AQI.KNOTS[item.name]),
     }));
+    const conc = {};
+    pollutants.forEach((item) => { conc[item.name] = item.value; });
+    const category = row.category || AQI.categoryFor(row.aqi);
     return {
       aqi: row.aqi,
-      category: row.category || AQI.categoryFor(row.aqi),
+      aqiIn: row.aqi,
+      category,
+      categoryIn: category,
       dominant: row.dominant,
       pollutants,
+      conc: { pm25: conc["PM2.5"], pm10: conc.PM10, no2: conc.NO2, so2: conc.SO2, co: conc.CO, o3: conc.O3 },
       when: row.updated_at ? prettyTime(row.updated_at) : (row.updated || "CPCB"),
       source,
       origin: "cpcb",
@@ -525,6 +535,66 @@
     return { cities, stations };
   }
 
+  function stationIndian(conc) {
+    const pairs = [
+      ["PM2.5", AQI.subIndex(conc.pm25, AQI.KNOTS["PM2.5"])],
+      ["PM10", AQI.subIndex(conc.pm10, AQI.KNOTS.PM10)],
+    ].filter(([, value]) => value != null);
+    if (!pairs.length) return { aqi: null, category: null, dominant: null };
+    const worst = Math.max(...pairs.map(([, value]) => value));
+    const dominant = pairs.filter(([, value]) => value === worst).map(([name]) => name).join(" and ");
+    const aqi = AQI.roundHalfUp(worst);
+    return { aqi, category: AQI.categoryFor(aqi), dominant };
+  }
+
+  async function applyOpenaq(token) {
+    let data;
+    try {
+      const response = await fetch("data/openaq_latest.json");
+      if (!response.ok) return 0;
+      data = await response.json();
+    } catch {
+      return 0;
+    }
+    if (token !== state.token || !data || !data.fetched_at) return 0;
+    const age = Date.now() - Date.parse(data.fetched_at);
+    if (!Number.isFinite(age) || age < -5 * 60 * 1000 || age > 6 * 60 * 60 * 1000) return 0;
+    let cities = 0;
+    Object.entries(data.cities || {}).forEach(([name, row]) => {
+      const place = state.locations.find((item) => item.place_type === "city" && item.place_name === name);
+      if (!place) return;
+      const existing = state.readings.get(name);
+      if (existing && existing.origin === "cpcb") return;
+      const conc = { pm25: row.pm25, pm10: row.pm10 };
+      const indian = stationIndian(conc);
+      if (indian.aqi == null) return;
+      const scored = state.scale === "us" ? AQI.usFromDaily(conc.pm25, conc.pm10) : indian;
+      if (!scored || scored.aqi == null) return;
+      state.readings.set(name, {
+        aqi: scored.aqi,
+        aqiIn: indian.aqi,
+        category: scored.category,
+        categoryIn: indian.category,
+        dominant: scored.dominant || indian.dominant,
+        conc,
+        pollutants: [
+          { name: "PM2.5", value: conc.pm25, unit: "µg/m³", sub: state.scale === "us" ? null : AQI.subIndex(conc.pm25, AQI.KNOTS["PM2.5"]) },
+          { name: "PM10", value: conc.pm10, unit: "µg/m³", sub: state.scale === "us" ? null : AQI.subIndex(conc.pm10, AQI.KNOTS.PM10) },
+        ],
+        when: row.updated ? prettyTime(row.updated) : "OpenAQ",
+        source: row.station ? `OpenAQ station, ${row.station}.` : "OpenAQ station.",
+        origin: "openaq",
+        note: "",
+      });
+      cities += 1;
+    });
+    if (cities) {
+      const line = cities === 1 ? "1 city is an OpenAQ station" : `${cities} cities are OpenAQ stations`;
+      state.sourceLine = `${line} from the last few hours. CPCB still wins where that file is fresh. Other pins are a model estimate, and the model under-reads winter smog in north India.`;
+    }
+    return cities;
+  }
+
   function renderCompare() {
     const a = state.locations.find((place) => placeKey(place) === $("cmp-a").value);
     const b = state.locations.find((place) => placeKey(place) === $("cmp-b").value);
@@ -565,7 +635,11 @@
 
   function overlapSeries(place) {
     const bucket = state.history.places[placeKey(place)] || {};
-    return Object.keys(bucket).sort().map((key) => [`${key.slice(0, 4)}-${key.slice(4, 6)}-${key.slice(6)}`, bucket[key][0]]);
+    return Object.keys(bucket).sort().map((key) => {
+      const packed = bucket[key];
+      const value = AQI.getScale() === "us" ? AQI.usFromDaily(packed[3], packed[4]).aqi : packed[0];
+      return [`${key.slice(0, 4)}-${key.slice(4, 6)}-${key.slice(6)}`, value];
+    }).filter(([, value]) => value != null);
   }
 
   function select(key, fly = true) {
@@ -603,21 +677,28 @@
     if (!bucket) return null;
     const packed = bucket[iso.replaceAll("-", "")];
     if (!packed) return null;
+    const us = AQI.getScale() === "us";
+    const scored = us ? AQI.usFromDaily(packed[3], packed[4]) : null;
+    const pmSub = (name, value, knots) => {
+      if (!us) return AQI.subIndex(value, knots);
+      const pair = scored.parts.find((item) => item[0] === name);
+      return pair ? pair[1] : null;
+    };
     return {
-      aqi: packed[0],
-      category: packed[1],
-      dominant: packed[2],
+      aqi: us ? scored.aqi : packed[0],
+      category: us ? scored.category : packed[1],
+      dominant: us ? (scored.dominant || packed[2]) : packed[2],
       when: prettyDate(iso),
-      source: "Station archive, daily value",
+      source: us ? "Station archive, daily PM on the US scale. Gases are not converted from a daily mean." : "Station archive, daily value",
       origin: "archive",
       note: "",
       pollutants: packed.length >= 9 ? [
-        { name: "PM2.5", value: packed[3], unit: "µg/m³", sub: AQI.subIndex(packed[3], AQI.KNOTS["PM2.5"]) },
-        { name: "PM10", value: packed[4], unit: "µg/m³", sub: AQI.subIndex(packed[4], AQI.KNOTS.PM10) },
-        { name: "NO2", value: packed[5], unit: "µg/m³", sub: AQI.subIndex(packed[5], AQI.KNOTS.NO2) },
-        { name: "SO2", value: packed[6], unit: "µg/m³", sub: AQI.subIndex(packed[6], AQI.KNOTS.SO2) },
-        { name: "CO", value: packed[7], unit: "mg/m³", sub: AQI.subIndex(packed[7], AQI.KNOTS.CO) },
-        { name: "O3", value: packed[8], unit: "µg/m³", sub: AQI.subIndex(packed[8], AQI.KNOTS.O3) },
+        { name: "PM2.5", value: packed[3], unit: "µg/m³", sub: pmSub("PM2.5", packed[3], AQI.KNOTS["PM2.5"]) },
+        { name: "PM10", value: packed[4], unit: "µg/m³", sub: pmSub("PM10", packed[4], AQI.KNOTS.PM10) },
+        { name: "NO2", value: packed[5], unit: "µg/m³", sub: us ? null : AQI.subIndex(packed[5], AQI.KNOTS.NO2) },
+        { name: "SO2", value: packed[6], unit: "µg/m³", sub: us ? null : AQI.subIndex(packed[6], AQI.KNOTS.SO2) },
+        { name: "CO", value: packed[7], unit: "mg/m³", sub: us ? null : AQI.subIndex(packed[7], AQI.KNOTS.CO) },
+        { name: "O3", value: packed[8], unit: "µg/m³", sub: us ? null : AQI.subIndex(packed[8], AQI.KNOTS.O3) },
       ] : null,
     };
   }
@@ -669,6 +750,7 @@
           return;
         }
         const scored = AQI.scorePayload(payload, end);
+        state.payloads.set(placeKey(place), { payload, end });
         state.readings.set(placeKey(place), {
           aqi: scored.aqi,
           category: scored.category,
@@ -681,8 +763,10 @@
         });
         if (place.place_type === "city") state.hourly.set(place.place_name, AQI.scoreSeries(payload, end, 48));
       });
-      state.sourceLine = "Model estimate, on a grid of about 45 km. The model smooths local peaks and tends to read low in north-Indian winter smog.";
+      state.sourceLine = modelSourceLine();
       const official = await applyCpcb(token);
+      if (token !== state.token) return;
+      await applyOpenaq(token);
       if (token !== state.token) return;
       const usedOfficial = official && (official.cities || official.stations);
       setStatus(usedOfficial ? "Current air." : "Current air, model estimate.");
@@ -826,6 +910,9 @@
   }
 
   function bind() {
+    document.querySelectorAll("[data-scale]").forEach((button) => {
+      button.addEventListener("click", () => setScale(button.dataset.scale));
+    });
     $("mode-now").addEventListener("click", () => setMode("live"));
     $("mode-past").addEventListener("click", () => setMode("past"));
     $("refresh").addEventListener("click", () => { if (state.mode === "live") loadLive(); });
@@ -954,6 +1041,7 @@
           const end = endFrom(payload, (ms) => ms <= Date.now());
           if (end == null) return;
           const scored = AQI.scorePayload(payload, end);
+          state.areaPayloads.set(job.key, { payload, end });
           state.areaReadings.set(job.key, {
             aqi: scored.aqi,
             category: scored.category,
@@ -1062,13 +1150,102 @@
     const compact = iso.replaceAll("-", "");
     if (iso >= "2015-01-01" && iso <= (state.history?.archiveEnd || "2020-07-01")) {
       const packed = state.history && state.history.places[city] && state.history.places[city][compact];
-      return packed ? packed[0] : null;
+      if (!packed) return null;
+      if (AQI.getScale() !== "us") return packed[0];
+      const scored = AQI.usFromDaily(packed[3], packed[4]);
+      return scored.aqi;
     }
     if (iso >= "2022-08-04") {
       const value = state.camsDaily && state.camsDaily.places[city] && state.camsDaily.places[city][compact];
-      return value == null ? null : value;
+      if (value == null) return null;
+      if (AQI.getScale() !== "us") return Array.isArray(value) ? value[0] : value;
+      const pm25 = Array.isArray(value) ? value[1] : null;
+      if (pm25 == null) return null;
+      return AQI.usFromDaily(pm25, null).aqi;
     }
     return null;
+  }
+
+  function modelSourceLine() {
+    if (state.scale === "us") {
+      return "US AQI, EPA NowCast on the last 12 hours of PM2.5 and PM10. Model estimate. The model under-reads winter smog in north India until station data is live.";
+    }
+    return "Model estimate, on a grid of about 45 km. The model smooths local peaks and tends to read low in north-Indian winter smog.";
+  }
+
+  function rescoreStored() {
+    state.payloads.forEach((raw, key) => {
+      const prev = state.readings.get(key);
+      if (prev && (prev.origin === "cpcb" || prev.origin === "openaq")) return;
+      const scored = AQI.scorePayload(raw.payload, raw.end);
+      state.readings.set(key, {
+        ...(prev || {}),
+        aqi: scored.aqi,
+        category: scored.category,
+        dominant: scored.dominant,
+        pollutants: scored.pollutants,
+        origin: "model",
+        note: scored.note,
+      });
+    });
+    state.locations.forEach((place) => {
+      if (place.place_type !== "city") return;
+      const raw = state.payloads.get(placeKey(place));
+      if (!raw) return;
+      state.hourly.set(place.place_name, AQI.scoreSeries(raw.payload, raw.end, 48));
+    });
+    state.areaPayloads.forEach((raw, key) => {
+      const prev = state.areaReadings.get(key);
+      if (prev && (prev.origin === "cpcb" || prev.origin === "openaq")) return;
+      const scored = AQI.scorePayload(raw.payload, raw.end);
+      state.areaReadings.set(key, {
+        ...(prev || {}),
+        aqi: scored.aqi,
+        category: scored.category,
+        dominant: scored.dominant,
+        pollutants: scored.pollutants,
+        origin: "model",
+      });
+    });
+    state.readings.forEach((reading, key) => {
+      if (!reading || !reading.aqiIn || !reading.conc) return;
+      if (state.scale === "in") {
+        reading.aqi = reading.aqiIn;
+        reading.category = reading.categoryIn;
+        return;
+      }
+      const scored = AQI.usFromDaily(reading.conc.pm25, reading.conc.pm10);
+      if (scored.aqi == null) return;
+      state.readings.set(key, { ...reading, aqi: scored.aqi, category: scored.category, dominant: scored.dominant || reading.dominant });
+    });
+  }
+
+  function paintScaleButtons() {
+    document.querySelectorAll("[data-scale]").forEach((button) => {
+      button.setAttribute("aria-checked", button.dataset.scale === state.scale ? "true" : "false");
+    });
+  }
+
+  function setScale(next) {
+    state.scale = next === "us" ? "us" : "in";
+    AQI.setScale(state.scale);
+    try { localStorage.setItem("aqi-scale", state.scale); } catch (error) { /* private mode */ }
+    const url = new URL(location.href);
+    if (state.scale === "us") url.searchParams.set("scale", "us");
+    else url.searchParams.delete("scale");
+    history.replaceState(null, "", url);
+    paintScaleButtons();
+    if (state.mode === "past" && state.date) {
+      loadPast(state.date);
+      return;
+    }
+    rescoreStored();
+    if (![...state.readings.values()].some((row) => row.origin === "cpcb" || row.origin === "openaq")) {
+      state.sourceLine = modelSourceLine();
+    }
+    render();
+    paintAreaMarkers();
+    paintHeat();
   }
 
   function paintHeat() {
@@ -1107,24 +1284,27 @@
         origin: row && row.origin === "cpcb" ? "cpcb" : "model",
       };
     });
-    const cities = state.locations.filter((item) => item.place_type === "city").map((item) => {
-      const row = state.readings.get(item.place_name);
+    const pack = (name, stateName) => {
+      const row = state.readings.get(name);
       const pm = row && row.pollutants && row.pollutants.find((pollutant) => pollutant.name === "PM2.5");
       return {
-        name: item.place_name,
-        state: Panels.STATES[item.place_name] || "",
+        name,
+        state: stateName,
         aqi: row ? row.aqi : null,
         category: row ? row.category : null,
         pm25: pm ? pm.value : null,
         when: row ? row.when : "",
       };
-    });
+    };
+    const cities = state.locations.filter((item) => item.place_type === "city").map((item) => pack(item.place_name, Panels.STATES[item.place_name] || ""));
+    const capitals = Panels.CAPITALS.map(([stateName, name]) => pack(name, stateName));
     Panels.render({
       cityName,
       reading: reading || null,
       hourly: state.hourly.get(cityName) || [],
       areas,
       cities,
+      capitals,
       dayValue,
     });
   }
@@ -1148,6 +1328,18 @@
       fillCompareSelects();
       ensureMaps();
       bind();
+      const queryScale = new URLSearchParams(location.search).get("scale");
+      let initialScale = "in";
+      if (queryScale === "us" || queryScale === "in") initialScale = queryScale;
+      else {
+        try {
+          const saved = localStorage.getItem("aqi-scale");
+          if (saved === "us" || saved === "in") initialScale = saved;
+        } catch (error) { /* ignore */ }
+      }
+      state.scale = initialScale;
+      AQI.setScale(initialScale);
+      paintScaleButtons();
       Panels.mount({
         refresh: refreshPanels,
         onDay: openDay,
