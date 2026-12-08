@@ -72,7 +72,80 @@ const Panels = (() => {
   };
   const WEEK = ["M", "T", "W", "T", "F", "S", "S"];
   const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
-  const ui = { year: 2026, month: 11, hours: 24, shape: "bars", rank: "worst", board: "cities", condition: "Asthma" };
+  const ui = { year: 2026, month: 11, hours: 24, shape: "bars", rank: "worst", board: "cities", condition: "Asthma", boardYear: 2025 };
+  const MONTH_LABELS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  const IN_COLOR = {
+    Good: "#5c9a78",
+    Satisfactory: "#8aa35a",
+    Moderate: "#c4a15a",
+    Poor: "#c4845a",
+    "Very Poor": "#b85c66",
+    Severe: "#8d5a6c",
+  };
+  let monthly = null;
+
+  function indianBand(aqi) {
+    if (aqi == null) return null;
+    if (aqi <= 50) return "Good";
+    if (aqi <= 100) return "Satisfactory";
+    if (aqi <= 200) return "Moderate";
+    if (aqi <= 300) return "Poor";
+    if (aqi <= 400) return "Very Poor";
+    return "Severe";
+  }
+
+  function monthAverage(values) {
+    const present = values.filter((value) => value != null);
+    if (!present.length) return null;
+    return Math.floor(present.reduce((sum, value) => sum + value, 0) / present.length + 0.5);
+  }
+
+  function prettyEnd(iso) {
+    const [year, month, day] = iso.split("-").map(Number);
+    const names = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+    return `${day} ${names[month - 1]} ${year}`;
+  }
+
+  function renderMonthly() {
+    const head = $("month-head");
+    const body = $("month-rows");
+    const note = $("month-note");
+    if (!head || !monthly) return;
+    const year = ui.boardYear;
+    const key = String(year);
+    const toDate = year === monthly.toDate;
+    document.querySelectorAll("#year-switch button").forEach((button) => {
+      button.setAttribute("aria-checked", Number(button.dataset.year) === year ? "true" : "false");
+    });
+    head.innerHTML = `<th scope="col">City</th>${MONTH_LABELS.map((label) => `<th scope="col">${label}</th>`).join("")}<th scope="col">${toDate ? "Avg to date" : "Average"}</th>`;
+    const rows = Object.entries(monthly.places).map(([name, years]) => {
+      const months = years[key] || [];
+      return { name, months, avg: monthAverage(months) };
+    });
+    rows.sort((a, b) => {
+      if (a.avg == null && b.avg == null) return a.name.localeCompare(b.name);
+      if (a.avg == null) return 1;
+      if (b.avg == null) return -1;
+      return b.avg - a.avg || a.name.localeCompare(b.name);
+    });
+    const cell = (value) => {
+      if (value == null) return `<td class="miss">-</td>`;
+      const band = indianBand(value);
+      return `<td style="color:${IN_COLOR[band]}">${value}</td>`;
+    };
+    body.innerHTML = rows.map((row) => `<tr>
+      <th scope="row"><button type="button" data-city="${esc(row.name)}">${esc(row.name)}</button></th>
+      ${row.months.map(cell).join("")}
+      ${cell(row.avg)}
+    </tr>`).join("");
+    if (year === 2022) {
+      note.textContent = `January–July have no record. CAMS global starts ${prettyEnd(monthly.start)}, so August is that partial month. Indian AQI, ozone left out of each day. Model estimate.`;
+    } else if (toDate) {
+      note.textContent = `Average is to date, through ${prettyEnd(monthly.end)}. Months with no days yet are blank. Indian AQI, ozone left out of each day. Model estimate.`;
+    } else {
+      note.textContent = "Mean of each month’s daily Indian AQI. Ozone is left out of the daily number. Model estimate.";
+    }
+  }
 
   const CAPITALS = [
     ["Andhra Pradesh", "Amaravati"],
@@ -381,6 +454,27 @@ const Panels = (() => {
       const button = event.target.closest("[data-city]");
       if (button) handlers.onCity(button.dataset.city);
     });
+    const monthRows = $("month-rows");
+    if (monthRows) {
+      monthRows.addEventListener("click", (event) => {
+        const button = event.target.closest("[data-city]");
+        if (button) handlers.onCity(button.dataset.city);
+      });
+    }
+    fetch("data/monthly_aqi.json").then((response) => (response.ok ? response.json() : null)).then((data) => {
+      if (!data || !data.years) return;
+      monthly = data;
+      ui.boardYear = data.defaultYear;
+      const host = $("year-switch");
+      host.innerHTML = data.years.map((year) => `<button type="button" data-year="${year}" role="radio" aria-checked="false">${year}</button>`).join("");
+      host.addEventListener("click", (event) => {
+        const button = event.target.closest("[data-year]");
+        if (!button) return;
+        ui.boardYear = Number(button.dataset.year);
+        renderMonthly();
+      });
+      renderMonthly();
+    }).catch(() => {});
     $("areas-grid").addEventListener("click", (event) => {
       const button = event.target.closest("[data-area]");
       if (button) handlers.onArea(button.dataset.area);

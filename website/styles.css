@@ -918,6 +918,12 @@ button.cal-day:hover { transform: translateY(-3px); box-shadow: 0 8px 16px rgba(
 }
 .bubble.picked { outline: 2px solid #f4f1ea; outline-offset: 1px; }
 .places-block { margin-top: 12px; }
+.month-table { width: 100%; border-collapse: collapse; font-size: 0.78rem; }
+.month-table th, .month-table td { padding: 6px 5px; text-align: right; white-space: nowrap; }
+.month-table th:first-child, .month-table td:first-child, .month-table th:first-child button { text-align: left; }
+.month-table button { border: 0; background: transparent; padding: 0; cursor: pointer; font-family: var(--sans); }
+.month-table td.miss { color: var(--muted); }
+.month-table tbody tr:nth-child(odd) { background: rgba(255, 255, 255, 0.02); }
 
 .weather {
   margin-top: 12px;
