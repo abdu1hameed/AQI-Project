@@ -122,6 +122,25 @@
     return { ...scored, pollutants, time: new Date(endMs).toISOString() };
   }
 
+  function scoreSeries(payload, endMs, count) {
+    const points = [];
+    for (let i = count - 1; i >= 0; i -= 1) {
+      const t = endMs - i * 3600000;
+      const scored = scorePayload(payload, t);
+      if (scored.aqi == null) continue;
+      const pm = scored.pollutants.find((row) => row.name === "PM2.5");
+      const clock = new Date(t).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: "Asia/Kolkata" });
+      points.push({
+        t,
+        aqi: scored.aqi,
+        pm25: pm ? pm.value : null,
+        label: clock.slice(0, 2),
+        clock,
+      });
+    }
+    return points;
+  }
+
   const api = {
     PM25,
     BANDS,
@@ -133,6 +152,7 @@
     indicative,
     windowMean,
     scorePayload,
+    scoreSeries,
     roundHalfUp,
   };
 

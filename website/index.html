@@ -22,7 +22,7 @@
   <meta name="twitter:image" content="https://abdu1hameed.github.io/AQI-Project/og-image.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
   <link rel="stylesheet" href="styles.css">
 </head>
@@ -97,6 +97,72 @@
       </aside>
     </section>
 
+    <section class="panel areas-block" aria-labelledby="areas-heading">
+      <div class="section-head">
+        <h2 id="areas-heading">Areas</h2>
+      </div>
+      <p class="lede" id="areas-note"></p>
+      <div id="areas-grid"></div>
+    </section>
+
+    <section class="panel calendar-block" aria-labelledby="cal-heading">
+      <div class="section-head">
+        <h2 id="cal-heading">Air quality calendar</h2>
+        <div class="cal-nav">
+          <button type="button" id="cal-year-prev" aria-label="Previous year">‹</button>
+          <span id="cal-year"></span>
+          <button type="button" id="cal-year-next" aria-label="Next year">›</button>
+          <button type="button" id="cal-month-prev" aria-label="Previous month">‹</button>
+          <span id="cal-month"></span>
+          <button type="button" id="cal-month-next" aria-label="Next month">›</button>
+        </div>
+      </div>
+      <div id="calendar"></div>
+      <div class="cal-legend" id="cal-legend"></div>
+    </section>
+
+    <section class="panel hours-block" aria-labelledby="hours-heading">
+      <div class="section-head">
+        <h2 id="hours-heading">Recent hours</h2>
+        <div class="switch" role="group" aria-label="Hourly chart">
+          <button type="button" id="hours-24" role="radio" aria-checked="true">24h</button>
+          <button type="button" id="hours-48" role="radio" aria-checked="false">48h</button>
+          <button type="button" id="shape-bars" role="radio" aria-checked="true">Bars</button>
+          <button type="button" id="shape-line" role="radio" aria-checked="false">Line</button>
+        </div>
+      </div>
+      <div class="hour-chips" id="hour-chips"></div>
+      <svg id="hours-chart" role="img" aria-label="Hourly AQI"></svg>
+      <p class="chart-note" id="hours-note"></p>
+    </section>
+
+    <section class="panel ranks-block" aria-labelledby="rank-heading">
+      <div class="section-head">
+        <h2 id="rank-heading">Most polluted cities right now</h2>
+        <div class="switch" role="group" aria-label="Rank direction">
+          <button type="button" id="rank-worst" role="radio" aria-checked="true">Most polluted</button>
+          <button type="button" id="rank-best" role="radio" aria-checked="false">Cleanest</button>
+        </div>
+      </div>
+      <p class="chart-note" id="rank-note"></p>
+      <ol id="ranks"></ol>
+    </section>
+
+    <section class="panel health-block" aria-labelledby="health-heading">
+      <h2 id="health-heading">Health</h2>
+      <div id="health-card"></div>
+      <div class="tabs" id="health-tabs" role="tablist"></div>
+      <div id="health-panel"></div>
+    </section>
+
+    <section class="panel solutions-block" aria-labelledby="solutions-heading">
+      <div class="section-head">
+        <h2 id="solutions-heading">What helps</h2>
+        <p class="lede" id="solutions-kicker"></p>
+      </div>
+      <div id="solutions" class="sol-grid"></div>
+    </section>
+
     <section class="stations" aria-labelledby="hyd-heading">
       <div class="stations-copy">
         <h2 id="hyd-heading">Hyderabad stations</h2>
@@ -145,6 +211,8 @@
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="aqi.js"></script>
   <script src="charts.js"></script>
+  <script src="heat.js"></script>
+  <script src="panels.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

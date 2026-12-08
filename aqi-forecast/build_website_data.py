@@ -129,13 +129,27 @@ def main() -> None:
         [row.Date.strftime("%Y-%m-%d"), round(float(row.AQI), 1)]
         for row in hyd.itertuples(index=False)
     ]
-    model_points = fetch_hyderabad_cams(live)
+    city_places = [
+        (row["place_name"], float(row["latitude"]), float(row["longitude"]))
+        for row in location_rows
+        if row["place_type"] == "city"
+    ]
+    daily = fetch_cams_daily(live, city_places)
+    model_points = daily.get("Hyderabad") or fetch_hyderabad_cams(live)
     trend = summarize_hyderabad(archive_points, model_points)
+    cams_out = {
+        "start": "2022-08-04",
+        "places": {
+            name: {day.replace("-", ""): aqi for day, aqi in points}
+            for name, points in daily.items()
+        },
+    }
 
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     (OUT_DIR / "locations.json").write_text(json.dumps(location_rows, ensure_ascii=False), encoding="utf-8")
     (OUT_DIR / "history.json").write_text(json.dumps(history, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     (OUT_DIR / "hyderabad_trend.json").write_text(json.dumps(trend, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    (OUT_DIR / "cams_daily.json").write_text(json.dumps(cams_out, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     print(f"locations {len(location_rows)}")
     print(f"history places {len(series)}")
     print(f"Hyderabad 2019-01-15 {sample}")
@@ -144,6 +158,83 @@ def main() -> None:
     print(f"lockdown {trend['lockdown']}")
     print(f"bytes history {(OUT_DIR / 'history.json').stat().st_size}")
     print(f"bytes trend {(OUT_DIR / 'hyderabad_trend.json').stat().st_size}")
+    print(f"cams cities {len(daily)} bytes {(OUT_DIR / 'cams_daily.json').stat().st_size}")
+
+
+def score_place_days(live, times, series, start, end):
+    points = []
+    day = start
+    while day <= end:
+        candidates = [stamp for stamp in times if stamp.date() == day]
+        if candidates:
+            end_hour = max(candidates)
+
+            def mean(field, hours, minimum, end_hour=end_hour):
+                return live.window_mean(times, series[field], end_hour, hours, minimum)[0]
+
+            raw_co = mean("carbon_monoxide", 8, 6)
+            scored = live.indicative_aqi({
+                "pm2_5": mean("pm2_5", 24, 16),
+                "pm10": mean("pm10", 24, 16),
+                "no2": mean("nitrogen_dioxide", 24, 16),
+                "so2": mean("sulphur_dioxide", 24, 16),
+                "co_mg": None if raw_co is None else raw_co / 1000,
+                "o3": mean("ozone", 8, 6),
+            })
+            aqi = scored["indicative_indian_aqi"]
+            if aqi is not None:
+                points.append([day.isoformat(), aqi])
+        day += timedelta(days=1)
+    return points
+
+
+def fetch_cams_daily(live, places):
+    """Daily CAMS AQI for each city pin, from 4 Aug 2022. Ozone stays out of the number."""
+    fields = ("pm2_5", "pm10", "carbon_monoxide", "nitrogen_dioxide", "sulphur_dioxide", "ozone")
+    start = date(2022, 8, 4)
+    end = datetime.now(live.KOLKATA).date()
+    store = {name: {"times": [], **{field: [] for field in fields}} for name, _, _ in places}
+    cursor = start
+    try:
+        while cursor <= end:
+            chunk_end = min(cursor + timedelta(days=89), end)
+            query = urllib.parse.urlencode({
+                "latitude": ",".join(f"{lat:.5f}" for _, lat, _ in places),
+                "longitude": ",".join(f"{lon:.5f}" for _, _, lon in places),
+                "hourly": ",".join(fields),
+                "timezone": "Asia/Kolkata",
+                "start_date": cursor.isoformat(),
+                "end_date": chunk_end.isoformat(),
+                "domains": "cams_global",
+            })
+            request = urllib.request.Request(
+                live.AIR_QUALITY_URL + "?" + query,
+                headers={"User-Agent": "aqi-forecast"},
+            )
+            with urllib.request.urlopen(request, timeout=90) as response:
+                payload = json.load(response)
+            bodies = payload if isinstance(payload, list) else [payload]
+            if len(bodies) != len(places):
+                raise ValueError(f"expected {len(places)} locations, got {len(bodies)}")
+            for (name, _, _), body in zip(places, bodies):
+                hourly = body["hourly"]
+                count = len(hourly["time"])
+                if any(len(hourly[field]) != count for field in fields):
+                    raise ValueError(f"uneven hourly arrays for {name} {cursor}")
+                store[name]["times"].extend(
+                    datetime.fromisoformat(stamp).replace(tzinfo=live.KOLKATA) for stamp in hourly["time"]
+                )
+                for field in fields:
+                    store[name][field].extend(hourly[field])
+            print(f"cams {cursor.isoformat()} .. {chunk_end.isoformat()}")
+            cursor = chunk_end + timedelta(days=1)
+    except Exception as exc:
+        print(f"CAMS history was not fully fetched ({exc}). The calendar will use what arrived.")
+    return {
+        name: score_place_days(live, bucket["times"], bucket, start, end)
+        for name, bucket in store.items()
+        if bucket["times"]
+    }
 
 
 def fetch_hyderabad_cams(live) -> list:

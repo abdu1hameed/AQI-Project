@@ -27,6 +27,13 @@
     hydMap: null,
     indiaMarkers: new Map(),
     hydMarkers: new Map(),
+    areas: null,
+    areaReadings: new Map(),
+    areaMarkers: [],
+    areaFocus: null,
+    hourly: new Map(),
+    camsDaily: null,
+    cpcbData: null,
   };
 
   const $ = (id) => document.getElementById(id);
@@ -211,6 +218,8 @@
     });
     state.indiaMap.fitBounds(bounds, { padding: [28, 28] });
     state.hydMap.fitBounds(hydBounds, { padding: [48, 48] });
+    Heat.attach(state.indiaMap);
+    state.indiaMap.on("zoomend moveend", syncAreaVisibility);
     setTimeout(() => {
       state.indiaMap.invalidateSize();
       state.hydMap.invalidateSize();
@@ -295,11 +304,8 @@
     $("legend").innerHTML = rows + missing;
   }
 
-  function renderSelected() {
-    const place = state.locations.find((item) => placeKey(item) === state.selected) || state.locations.find((item) => item.place_name === "Hyderabad");
-    if (!place) return;
-    const reading = readingOf(place);
-    $("sel-kicker").textContent = place.station_id ? `${place.station_id} · ${shortName(place)}` : place.place_name;
+  function fillSelected(title, reading) {
+    $("sel-kicker").textContent = title;
     const figure = $("sel-aqi");
     figure.classList.add("dim");
     const value = reading && reading.aqi != null ? formatAqi(reading.aqi) : "—";
@@ -319,6 +325,17 @@
     $("sel-origin").textContent = originLabel(reading);
     renderBreakdown(reading);
     $("health").textContent = reading && reading.category ? (HEALTH[reading.category] || "") : "";
+  }
+
+  function renderSelected() {
+    if (state.areaFocus) {
+      fillSelected(`${state.areaFocus.name}, ${state.areaFocus.city}`, state.areaReadings.get(state.areaFocus.key));
+      return;
+    }
+    const place = state.locations.find((item) => placeKey(item) === state.selected) || state.locations.find((item) => item.place_name === "Hyderabad");
+    if (!place) return;
+    const reading = readingOf(place);
+    fillSelected(place.station_id ? `${place.station_id} · ${shortName(place)}` : place.place_name, reading);
   }
 
   function renderBreakdown(reading) {
@@ -432,6 +449,7 @@
     renderTable();
     renderCompare();
     $("source-note").textContent = state.sourceLine;
+    refreshPanels();
   }
 
   function cpcbRowFresh(row) {
@@ -471,6 +489,7 @@
     if (token !== state.token || !data || !data.fetched_at) return { cities: 0, stations: 0 };
     const age = Date.now() - Date.parse(data.fetched_at);
     if (!Number.isFinite(age) || age < -5 * 60 * 1000 || age > 6 * 60 * 60 * 1000) return { cities: 0, stations: 0 };
+    state.cpcbData = data;
     let cities = 0;
     let stations = 0;
     Object.entries(data.cities || {}).forEach(([name, row]) => {
@@ -495,6 +514,7 @@
       if (stations) bits.push(stations === 1 ? "1 Hyderabad station is a CPCB reading" : `${stations} Hyderabad stations are CPCB readings`);
       state.sourceLine = `${bits.join(", and ")} from the last few hours. The other pins are a model estimate. The model smooths local peaks and tends to read low in north-Indian winter smog.`;
     }
+    applyAreaCpcb();
     return { cities, stations };
   }
 
@@ -542,6 +562,7 @@
   }
 
   function select(key, fly = true) {
+    state.areaFocus = null;
     state.selected = key;
     renderSelected();
     renderStations();
@@ -550,7 +571,7 @@
     if (!place || !fly) return;
     const marker = state.indiaMarkers.get(key);
     if (marker) {
-      state.indiaMap.flyTo(marker.getLatLng(), Math.max(state.indiaMap.getZoom(), place.place_type === "city" ? 7 : 11), { duration: 0.6 });
+      state.indiaMap.flyTo(marker.getLatLng(), Math.max(state.indiaMap.getZoom(), place.place_type === "city" ? 11 : 12), { duration: 0.6 });
       marker.openPopup();
     }
     const hyd = state.hydMarkers.get(key);
@@ -558,6 +579,7 @@
       state.hydMap.flyTo(hyd.getLatLng(), 12, { duration: 0.6 });
       hyd.openPopup();
     }
+    refreshPanels();
   }
 
   function applyBlank(note) {
@@ -629,7 +651,7 @@
     applyBlank("Loading");
     render();
     try {
-      const payloads = await fetchModel(modelQuery({ past_hours: "48", forecast_hours: "1" }));
+      const payloads = await fetchModel(modelQuery({ past_hours: "80", forecast_hours: "1" }));
       if (token !== state.token) return;
       if (payloads.length !== state.locations.length) throw new Error("The feed returned an unexpected number of places.");
       state.locations.forEach((place, index) => {
@@ -650,12 +672,20 @@
           origin: "model",
           note: scored.note,
         });
+        if (place.place_type === "city") state.hourly.set(place.place_name, AQI.scoreSeries(payload, end, 48));
       });
       state.sourceLine = "Model estimate, on a grid of about 45 km. The model smooths local peaks and tends to read low in north-Indian winter smog.";
       const official = await applyCpcb(token);
       if (token !== state.token) return;
       const usedOfficial = official && (official.cities || official.stations);
       setStatus(usedOfficial ? "Current air." : "Current air, model estimate.");
+      const areaToken = token;
+      loadAreaModels().then(() => {
+        if (areaToken !== state.token) return;
+        paintHeat();
+        refreshPanels();
+        if (state.areaFocus) renderSelected();
+      });
     } catch (error) {
       if (token !== state.token) return;
       applyBlank("The air-quality feed did not respond.");
@@ -666,6 +696,7 @@
       if (token === state.token) {
         state.loading = false;
         render();
+        paintHeat();
       }
     }
   }
@@ -843,6 +874,268 @@
     }
   }
 
+  function kmBetween(aLat, aLon, bLat, bLon) {
+    const p1 = (aLat * Math.PI) / 180;
+    const p2 = (bLat * Math.PI) / 180;
+    const dp = ((bLat - aLat) * Math.PI) / 180;
+    const dl = ((bLon - aLon) * Math.PI) / 180;
+    const h = Math.sin(dp / 2) ** 2 + Math.cos(p1) * Math.cos(p2) * Math.sin(dl / 2) ** 2;
+    return 2 * 6371 * Math.asin(Math.sqrt(h));
+  }
+
+  function nearestPlaceReading(lat, lon) {
+    let best = null;
+    let bestKm = 0.6;
+    state.locations.forEach((place) => {
+      const distance = kmBetween(place.latitude, place.longitude, lat, lon);
+      if (distance < bestKm) {
+        bestKm = distance;
+        best = state.readings.get(placeKey(place));
+      }
+    });
+    return best ? { ...best } : null;
+  }
+
+  function applyAreaCpcb() {
+    const data = state.cpcbData;
+    if (!data || !state.areas) return;
+    Object.entries(data.cities || {}).forEach(([city, row]) => {
+      (row.stations || []).forEach((station) => {
+        if (!cpcbRowFresh(station)) return;
+        const text = (station.station || "").toLowerCase();
+        const area = (state.areas.cities[city] || []).find((item) => item.kind === "station" && item.match && text.includes(item.match));
+        if (!area) return;
+        state.areaReadings.set(`${city}|${area.match}`, cpcbReading(station, ""));
+      });
+    });
+    paintAreaMarkers();
+  }
+
+  function areaQuery(slice) {
+    const params = new URLSearchParams({
+      latitude: slice.map((job) => job.area.latitude).join(","),
+      longitude: slice.map((job) => job.area.longitude).join(","),
+      hourly: "pm2_5,pm10,carbon_monoxide,nitrogen_dioxide,sulphur_dioxide,ozone",
+      timezone: "Asia/Kolkata",
+      domains: "cams_global",
+      past_hours: "32",
+      forecast_hours: "1",
+    });
+    return `https://air-quality-api.open-meteo.com/v1/air-quality?${params}`;
+  }
+
+  async function loadAreaModels() {
+    if (!state.areas) return;
+    const jobs = [];
+    Object.entries(state.areas.cities).forEach(([city, list]) => {
+      list.forEach((area) => {
+        const key = `${city}|${area.match}`;
+        const near = nearestPlaceReading(area.latitude, area.longitude);
+        if (near) state.areaReadings.set(key, near);
+        else jobs.push({ city, area, key });
+      });
+    });
+    applyAreaCpcb();
+    for (let index = 0; index < jobs.length; index += 40) {
+      const slice = jobs.slice(index, index + 40);
+      try {
+        const payloads = await fetchModel(areaQuery(slice));
+        slice.forEach((job, jobIndex) => {
+          if (state.areaReadings.get(job.key)?.origin === "cpcb") return;
+          const payload = payloads[jobIndex];
+          if (!payload) return;
+          const end = endFrom(payload, (ms) => ms <= Date.now());
+          if (end == null) return;
+          const scored = AQI.scorePayload(payload, end);
+          state.areaReadings.set(job.key, {
+            aqi: scored.aqi,
+            category: scored.category,
+            dominant: scored.dominant,
+            pollutants: scored.pollutants,
+            when: prettyTime(new Date(end).toISOString()),
+            source: "About 45 km. Nearby areas can share this number until a station reading is live.",
+            origin: "model",
+            note: scored.note,
+          });
+        });
+      } catch {
+        // An area with no feed stays empty. Nothing is filled in.
+      }
+    }
+    applyAreaCpcb();
+    paintAreaMarkers();
+  }
+
+  function areaPopup(area, reading) {
+    const origin = originLabel(reading);
+    if (!reading || reading.aqi == null) return `<strong>${esc(area.name)}</strong><p>No reading yet.</p>`;
+    return `<strong>${esc(area.name)}</strong>
+      <p class="popup-aqi">${esc(formatAqi(reading.aqi))} · ${esc(reading.category || "")}</p>
+      ${origin ? `<p class="popup-origin">${esc(origin)}</p>` : ""}
+      <p>Dominant: ${esc(reading.dominant || "—")}</p>
+      <p>${esc(reading.when || "")}</p>
+      ${reading.source ? `<p>${esc(reading.source)}</p>` : ""}`;
+  }
+
+  function paintAreaMarkers() {
+    state.areaMarkers.forEach(({ key, area, marker }) => {
+      const reading = state.areaReadings.get(key);
+      const category = reading && reading.aqi != null ? reading.category : null;
+      const style = markerStyle(category);
+      marker.setStyle({ ...style, radius: 6 });
+      marker.setPopupContent(areaPopup(area, reading));
+    });
+  }
+
+  function syncAreaVisibility() {
+    if (!state.indiaMap) return;
+    const zoom = state.indiaMap.getZoom();
+    const bounds = state.indiaMap.getBounds();
+    state.areaMarkers.forEach(({ marker }) => {
+      const show = zoom >= 9 && bounds.contains(marker.getLatLng());
+      const onMap = state.indiaMap.hasLayer(marker);
+      if (show && !onMap) marker.addTo(state.indiaMap);
+      if (!show && onMap) marker.remove();
+    });
+  }
+
+  function buildAreaMarkers() {
+    if (!state.areas || !state.indiaMap || state.areaMarkers.length) return;
+    Object.entries(state.areas.cities || {}).forEach(([city, list]) => {
+      list.forEach((area) => {
+        const close = state.locations.some((place) => kmBetween(place.latitude, place.longitude, area.latitude, area.longitude) < 0.4);
+        if (close) return;
+        const key = `${city}|${area.match}`;
+        const marker = L.circleMarker([area.latitude, area.longitude], markerStyle(null))
+          .bindPopup("")
+          .on("click", () => focusArea(key));
+        marker.setStyle({ radius: 6 });
+        attachLabel(marker, area.name, state.indiaMap, 10, "right", [8, 0]);
+        state.areaMarkers.push({ key, city, area, marker });
+      });
+    });
+    syncAreaVisibility();
+  }
+
+  function focusArea(key) {
+    const found = state.areaMarkers.find((item) => item.key === key);
+    let city = "";
+    let name = "";
+    if (found) {
+      city = found.city;
+      name = found.area.name;
+    } else if (state.areas) {
+      Object.entries(state.areas.cities).some(([place, list]) => list.some((area) => {
+        if (`${place}|${area.match}` !== key) return false;
+        city = place;
+        name = area.name;
+        return true;
+      }));
+    }
+    if (!city) return;
+    state.areaFocus = { key, city, name };
+    state.selected = city;
+    renderSelected();
+    renderTable();
+    refreshPanels();
+    let target = found ? found.marker.getLatLng() : null;
+    if (!target && state.areas && state.areas.cities[city]) {
+      const area = state.areas.cities[city].find((item) => `${city}|${item.match}` === key);
+      if (area) target = L.latLng(area.latitude, area.longitude);
+    }
+    if (target) {
+      state.indiaMap.flyTo(target, Math.max(state.indiaMap.getZoom(), 11), { duration: 0.5 });
+      syncAreaVisibility();
+      if (found && found.marker && state.indiaMap.hasLayer(found.marker)) found.marker.openPopup();
+    }
+  }
+
+  function focusCityName() {
+    if (state.areaFocus) return state.areaFocus.city;
+    const place = state.locations.find((item) => placeKey(item) === state.selected);
+    if (place && place.place_type === "city") return place.place_name;
+    return "Hyderabad";
+  }
+
+  function dayValue(city, iso) {
+    if (!iso || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) return null;
+    const compact = iso.replaceAll("-", "");
+    if (iso >= "2015-01-01" && iso <= (state.history?.archiveEnd || "2020-07-01")) {
+      const packed = state.history && state.history.places[city] && state.history.places[city][compact];
+      return packed ? packed[0] : null;
+    }
+    if (iso >= "2022-08-04") {
+      const value = state.camsDaily && state.camsDaily.places[city] && state.camsDaily.places[city][compact];
+      return value == null ? null : value;
+    }
+    return null;
+  }
+
+  function paintHeat() {
+    if (typeof Heat === "undefined" || !state.locations.length) return;
+    const points = [];
+    state.locations.forEach((place) => {
+      if (place.place_type !== "city") return;
+      const reading = state.readings.get(place.place_name);
+      if (reading && reading.aqi != null) points.push({ lat: place.latitude, lon: place.longitude, aqi: reading.aqi });
+    });
+    if (state.areas) {
+      Object.entries(state.areas.cities).forEach(([city, list]) => {
+        list.forEach((area) => {
+          const reading = state.areaReadings.get(`${city}|${area.match}`);
+          if (reading && reading.aqi != null) points.push({ lat: area.latitude, lon: area.longitude, aqi: reading.aqi });
+        });
+      });
+    }
+    Heat.setPoints(points);
+  }
+
+  function refreshPanels() {
+    if (typeof Panels === "undefined" || !state.locations.length) return;
+    const cityName = focusCityName();
+    const reading = state.areaFocus
+      ? state.areaReadings.get(state.areaFocus.key)
+      : state.readings.get(cityName);
+    const areas = ((state.areas && state.areas.cities[cityName]) || []).map((area) => {
+      const key = `${cityName}|${area.match}`;
+      const row = state.areaReadings.get(key);
+      return {
+        key,
+        name: area.name,
+        aqi: row ? row.aqi : null,
+        category: row ? row.category : null,
+        origin: row && row.origin === "cpcb" ? "cpcb" : "model",
+      };
+    });
+    const cities = state.locations.filter((item) => item.place_type === "city").map((item) => {
+      const row = state.readings.get(item.place_name);
+      const pm = row && row.pollutants && row.pollutants.find((pollutant) => pollutant.name === "PM2.5");
+      return {
+        name: item.place_name,
+        state: Panels.STATES[item.place_name] || "",
+        aqi: row ? row.aqi : null,
+        category: row ? row.category : null,
+        pm25: pm ? pm.value : null,
+        when: row ? row.when : "",
+      };
+    });
+    Panels.render({
+      cityName,
+      reading: reading || null,
+      hourly: state.hourly.get(cityName) || [],
+      areas,
+      cities,
+      dayValue,
+    });
+  }
+
+  function openDay(iso) {
+    if (dayValue(focusCityName(), iso) == null) return;
+    state.date = iso;
+    $("day").value = iso;
+    setMode("past");
+  }
+
   async function start() {
     try {
       const response = await fetch("data/locations.json");
@@ -855,9 +1148,33 @@
       fillCompareSelects();
       ensureMaps();
       bind();
+      Panels.mount({
+        refresh: refreshPanels,
+        onDay: openDay,
+        onCity: (name) => select(name, true),
+        onArea: focusArea,
+      });
       loadTrend();
       setMode("live");
-      ensureHistory().then(() => { if (state.history) renderCompare(); }).catch(() => {});
+      Promise.all([
+        fetch("data/areas.json").then((response) => (response.ok ? response.json() : null)).catch(() => null),
+        fetch("data/cams_daily.json").then((response) => (response.ok ? response.json() : null)).catch(() => null),
+      ]).then(([areas, cams]) => {
+        state.areas = areas;
+        state.camsDaily = cams;
+        buildAreaMarkers();
+        refreshPanels();
+        if (state.mode === "live") {
+          loadAreaModels().then(() => {
+            paintHeat();
+            refreshPanels();
+          });
+        }
+      });
+      ensureHistory().then(() => {
+        if (state.history) renderCompare();
+        refreshPanels();
+      }).catch(() => {});
     } catch (error) {
       setBanner(error.message);
       setStatus("The page could not start.");

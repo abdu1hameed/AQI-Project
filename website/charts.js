@@ -108,5 +108,60 @@ const Charts = (() => {
     host.innerHTML = head + body;
   }
 
-  return { drawLines, drawTrend, drawHeatmap, clear };
+  function drawHours(svg, points, mode) {
+    const width = 720;
+    const height = 188;
+    const pad = { l: 36, r: 12, t: 14, b: 26 };
+    svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
+    svg.replaceChildren();
+    if (!points.length) return;
+    const ns = "http://www.w3.org/2000/svg";
+    const node = (name, attrs) => {
+      const el = document.createElementNS(ns, name);
+      Object.entries(attrs).forEach(([key, value]) => el.setAttribute(key, value));
+      return el;
+    };
+    const maxY = Math.max(80, ...points.map((point) => point.aqi));
+    const innerW = width - pad.l - pad.r;
+    const innerH = height - pad.t - pad.b;
+    const xOf = (index) => pad.l + (points.length === 1 ? innerW / 2 : (index / (points.length - 1)) * innerW);
+    const yOf = (aqi) => pad.t + (1 - aqi / maxY) * innerH;
+    [0, Math.round(maxY / 2), Math.round(maxY)].forEach((tick) => {
+      const y = yOf(tick);
+      svg.append(node("line", { x1: pad.l, x2: width - pad.r, y1: y, y2: y, stroke: "#2c3138" }));
+      const label = node("text", { x: 2, y: y + 3, fill: "#9a958c", "font-size": 10 });
+      label.textContent = String(tick);
+      svg.append(label);
+    });
+    if (mode === "line") {
+      let path = "";
+      points.forEach((point, index) => {
+        const command = index === 0 ? "M" : "L";
+        path += `${command} ${xOf(index)} ${yOf(point.aqi)} `;
+      });
+      svg.append(node("path", { d: path.trim(), fill: "none", stroke: "#d5d0c8", "stroke-width": 1.6 }));
+      points.forEach((point, index) => {
+        svg.append(node("circle", { cx: xOf(index), cy: yOf(point.aqi), r: 2.2, fill: colorFor(point.aqi) }));
+      });
+    } else {
+      const gap = innerW / points.length;
+      const bar = Math.max(2, gap - 3);
+      points.forEach((point, index) => {
+        const x = pad.l + index * gap + (gap - bar) / 2;
+        const y = yOf(point.aqi);
+        svg.append(node("rect", {
+          x, y, width: bar, height: Math.max(1, pad.t + innerH - y), rx: 1.5, fill: colorFor(point.aqi),
+        }));
+      });
+    }
+    const step = Math.max(1, Math.round(points.length / 6));
+    points.forEach((point, index) => {
+      if (index % step !== 0 && index !== points.length - 1) return;
+      const label = node("text", { x: xOf(index), y: height - 6, fill: "#9a958c", "font-size": 10, "text-anchor": "middle" });
+      label.textContent = point.label;
+      svg.append(label);
+    });
+  }
+
+  return { drawLines, drawTrend, drawHeatmap, drawHours, clear, colorFor };
 })();

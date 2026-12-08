@@ -6,9 +6,10 @@ into the JSON.
 
 Each station is one NAQI: the feed's own AQI when it sends one, otherwise
 the worst CPCB sub-index of the pollutant averages, ozone included. A
-city pin is the median of its stations. An even count averages the two
-middle values and rounds half up. The pollutant list on a city is the
-station nearest that median.
+city pin is the median of every fresh station in that city. An even count
+averages the two middle values and rounds half up. The file also keeps up
+to 15 individual stations, preferring the names on the map. The pollutant
+list on a city is the station nearest that median.
 """
 
 import importlib.util
@@ -254,7 +255,52 @@ def median_aqi(live, values: list[int]) -> int:
     return live.round_half_up(statistics.fmean(ordered[mid - 1:mid + 1]))
 
 
-def city_record(live, stations: list[dict]) -> dict:
+def area_needles() -> dict:
+    path = HERE.parent / "website" / "data" / "areas.json"
+    if not path.exists():
+        return {}
+    payload = json.loads(path.read_text(encoding="utf-8"))
+    needles = {}
+    for city, items in (payload.get("cities") or {}).items():
+        needles[city] = [item.get("match") or "" for item in items if item.get("kind") == "station"]
+    return needles
+
+
+def choose_listed(stations: list[dict], needles: list[str]) -> list[dict]:
+    picked = []
+    used = set()
+    for needle in needles:
+        if not needle or len(picked) >= 15:
+            continue
+        for index, station in enumerate(stations):
+            if index in used:
+                continue
+            if needle in station["station"].lower():
+                picked.append(station)
+                used.add(index)
+                break
+    for index, station in enumerate(stations):
+        if len(picked) >= 15:
+            break
+        if index not in used:
+            picked.append(station)
+            used.add(index)
+    return picked[:15]
+
+
+def slim_station(station: dict) -> dict:
+    return {
+        "station": station["station"],
+        "aqi": station["aqi"],
+        "category": station["category"],
+        "dominant": station["dominant"],
+        "updated": station["updated"],
+        "updated_at": station["updated_at"],
+        "pollutants": station["pollutants"],
+    }
+
+
+def city_record(live, stations: list[dict], needles: list[str] | None = None) -> dict:
     aqi = median_aqi(live, [item["aqi"] for item in stations])
     nearest = min(stations, key=lambda item: (abs(item["aqi"] - aqi), item["aqi"], item["station"]))
     return {
@@ -265,6 +311,7 @@ def city_record(live, stations: list[dict]) -> dict:
         "updated": nearest.get("updated") or "",
         "updated_at": nearest.get("updated_at"),
         "pollutants": nearest.get("pollutants") or [],
+        "stations": [slim_station(item) for item in choose_listed(stations, needles or [])],
     }
 
 
@@ -295,7 +342,11 @@ def parse_records(records: list, live, cities: set[str], now: datetime | None = 
         if station_id:
             named_stations[station_id] = built
 
-    cities_out = {city: city_record(live, stations) for city, stations in sorted(by_city.items())}
+    needles = area_needles()
+    cities_out = {
+        city: city_record(live, stations, needles.get(city, []))
+        for city, stations in sorted(by_city.items())
+    }
     return {"cities": cities_out, "stations": named_stations}
 
 
