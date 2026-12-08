@@ -127,11 +127,12 @@ const Panels = (() => {
   }
 
   function gauge(aqi, category) {
-    const length = 56.5;
+    const length = 62.8;
     const span = Math.max(0, Math.min(1, (aqi || 0) / 400));
     const dash = (length * span).toFixed(1);
     const color = bandColor(category);
-    return `<svg class="gauge" viewBox="0 0 44 30" aria-hidden="true"><path d="M4 24 A18 18 0 0 1 40 24" fill="none" stroke="#2c3138" stroke-width="4" stroke-linecap="round"></path><path d="M4 24 A18 18 0 0 1 40 24" fill="none" stroke="${color}" stroke-width="4" stroke-linecap="round" stroke-dasharray="${dash} ${length}"></path><text x="22" y="23" text-anchor="middle">${aqi == null ? "–" : Math.round(aqi)}</text></svg>`;
+    const label = aqi == null ? "–" : Math.round(aqi);
+    return `<svg class="gauge" viewBox="0 0 52 36" aria-hidden="true"><path d="M6 30 A20 20 0 0 1 46 30" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="5.5" stroke-linecap="round"></path><path d="M6 30 A20 20 0 0 1 46 30" fill="none" stroke="${color}" stroke-width="5.5" stroke-linecap="round" stroke-dasharray="${dash} ${length}" style="filter:drop-shadow(0 0 4px ${color})"></path><text x="26" y="28" text-anchor="middle">${label}</text></svg>`;
   }
 
   function ranks(model) {

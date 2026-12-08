@@ -145,20 +145,25 @@
     };
   }
 
-  function popupHtml(place, reading) {
-    const title = esc(shortName(place));
-    const id = place.station_id ? `<p class="popup-id">${esc(place.station_id)}</p>` : "";
+  function popupCard(title, reading, extra = "") {
     if (!reading || reading.aqi == null) {
-      const why = reading && reading.note ? esc(reading.note) : "No reading for this date.";
-      return `<strong>${title}</strong>${id}<p>${why}</p>`;
+      const why = reading && reading.note ? esc(reading.note) : "No reading yet.";
+      return `<p class="popup-name">${esc(title)}</p>${extra}<p class="popup-line">${why}</p>`;
     }
+    const style = AQI.bandStyle(reading.category);
     const origin = originLabel(reading);
-    return `<strong>${title}</strong>${id}
-      <p class="popup-aqi">${esc(formatAqi(reading.aqi))} · ${esc(reading.category)}</p>
+    return `<p class="popup-name">${esc(title)}</p>${extra}
+      <p class="popup-num" style="color:${style.color};text-shadow:0 0 22px ${style.color}">${esc(formatAqi(reading.aqi))}</p>
+      <p class="popup-band" style="background:${style.color};color:${style.ink}">${esc(reading.category || "")}</p>
       ${origin ? `<p class="popup-origin">${esc(origin)}</p>` : ""}
-      <p>Dominant: ${esc(reading.dominant || "—")}</p>
-      <p>${esc(reading.when || "")}</p>
-      ${reading.source ? `<p>${esc(reading.source)}</p>` : ""}`;
+      <p class="popup-line">Dominant: ${esc(reading.dominant || "—")}</p>
+      <p class="popup-line">${esc(reading.when || "")}</p>
+      ${reading.source ? `<p class="popup-line">${esc(reading.source)}</p>` : ""}`;
+  }
+
+  function popupHtml(place, reading) {
+    const extra = place.station_id ? `<p class="popup-id">${esc(place.station_id)}</p>` : "";
+    return popupCard(shortName(place), reading, extra);
   }
 
   function originLabel(reading) {
@@ -317,6 +322,10 @@
     const pill = $("sel-pill");
     pill.textContent = category;
     paintDot(pill, reading && reading.aqi != null ? reading.category : null);
+    const glow = reading && reading.aqi != null ? AQI.bandStyle(reading.category) : null;
+    figure.style.color = glow ? glow.color : "var(--text)";
+    figure.style.textShadow = glow ? `0 0 28px ${glow.color}, 0 0 6px ${glow.color}` : "none";
+    $("selected").style.setProperty("--glow", glow ? glow.color : "transparent");
     const bits = [];
     if (reading && reading.dominant) bits.push(reading.dominant);
     if (reading && reading.when) bits.push(reading.when);
@@ -967,14 +976,7 @@
   }
 
   function areaPopup(area, reading) {
-    const origin = originLabel(reading);
-    if (!reading || reading.aqi == null) return `<strong>${esc(area.name)}</strong><p>No reading yet.</p>`;
-    return `<strong>${esc(area.name)}</strong>
-      <p class="popup-aqi">${esc(formatAqi(reading.aqi))} · ${esc(reading.category || "")}</p>
-      ${origin ? `<p class="popup-origin">${esc(origin)}</p>` : ""}
-      <p>Dominant: ${esc(reading.dominant || "—")}</p>
-      <p>${esc(reading.when || "")}</p>
-      ${reading.source ? `<p>${esc(reading.source)}</p>` : ""}`;
+    return popupCard(area.name, reading);
   }
 
   function paintAreaMarkers() {
