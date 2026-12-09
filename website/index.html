@@ -234,25 +234,30 @@
       </div>
     </section>
 
-    <section class="panel places-block" aria-labelledby="table-heading">
+    <section class="panel places-block shut" id="places" aria-labelledby="table-heading">
       <div class="table-head">
         <h2 id="table-heading">Places</h2>
         <p id="table-count"></p>
       </div>
-      <div class="table-scroll">
-        <table>
-          <caption class="sr">Air quality by place. Choose a column to sort.</caption>
-          <thead>
-            <tr>
-              <th scope="col"><button type="button" data-sort="name">Place</button></th>
-              <th scope="col"><button type="button" data-sort="aqi">AQI</button></th>
-              <th scope="col"><button type="button" data-sort="category">Category</button></th>
-              <th scope="col"><button type="button" data-sort="dominant">Pollutant</button></th>
-            </tr>
-          </thead>
-          <tbody id="rows"></tbody>
-        </table>
+      <div id="places-body" class="places-body">
+        <div class="places-clip">
+          <div class="table-scroll" id="places-scroll">
+            <table>
+              <caption class="sr">Air quality by place. Choose a column to sort.</caption>
+              <thead>
+                <tr>
+                  <th scope="col"><button type="button" data-sort="name">Place</button></th>
+                  <th scope="col"><button type="button" data-sort="aqi">AQI</button></th>
+                  <th scope="col"><button type="button" data-sort="category">Category</button></th>
+                  <th scope="col"><button type="button" data-sort="dominant">Pollutant</button></th>
+                </tr>
+              </thead>
+              <tbody id="rows"></tbody>
+            </table>
+          </div>
+        </div>
       </div>
+      <button type="button" class="places-toggle" id="places-toggle" aria-expanded="false" aria-controls="places-body">Show all places</button>
       <p class="note" id="source-note"></p>
     </section>
 

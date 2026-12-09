@@ -1729,6 +1729,14 @@
     if (zoomOut) zoomOut.addEventListener("click", () => state.indiaMap && state.indiaMap.zoomOut());
     const recenter = $("recenter");
     if (recenter) recenter.addEventListener("click", () => applyIndiaFrame(true));
+    const placesToggle = $("places-toggle");
+    if (placesToggle) {
+      placesToggle.addEventListener("click", () => {
+        const open = document.getElementById("places").classList.toggle("shut") === false;
+        placesToggle.setAttribute("aria-expanded", open ? "true" : "false");
+        placesToggle.textContent = open ? "Show less" : "Show all places";
+      });
+    }
     document.body.addEventListener("click", (event) => {
       const keyHolder = event.target.closest("[data-key]");
       if (keyHolder && keyHolder.dataset.key) select(keyHolder.dataset.key, true);
