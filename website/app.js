@@ -241,8 +241,63 @@
   }
 
   function indiaFrameBounds() {
-    // State outline, plus Sri Lanka so the south coast is not the edge of the frame.
-    return L.latLngBounds([5.5, 68.0], [37.25, 97.55]);
+    // Outline extremes with a margin so the coasts are not the edge of the frame:
+    // Kutch 68.18°E, Lakshadweep 73°E, Indira Point 6.75°N, Kanyakumari 8.08°N,
+    // Kibithu 97.41°E, Ladakh 37.09°N.
+    return L.latLngBounds([6.0, 67.2], [37.7, 98.1]);
+  }
+
+  // Overlay inset for fitBounds. Desktop keeps India to the right of the reading
+  // panel. On a phone the panel is a bottom sheet, so the inset moves to the bottom.
+  function mapChromePadding(map) {
+    const stage = map.getContainer().getBoundingClientRect();
+    const card = document.getElementById("float-card");
+    const search = document.querySelector(".map-search");
+    const dock = document.querySelector(".map-dock");
+    const legend = document.getElementById("scalebar");
+    const gap = 16;
+    const phone = window.matchMedia("(max-width: 800px)").matches;
+    const top = search ? Math.max(0, search.getBoundingClientRect().bottom - stage.top) + gap : gap;
+    const right = dock ? Math.max(0, stage.right - dock.getBoundingClientRect().left) + gap : gap;
+    let left = gap;
+    let bottom = gap;
+    if (phone) {
+      // The dock is only a right-hand column. The sheet and the legend span the bottom.
+      const legendTop = legend ? legend.getBoundingClientRect().top : stage.bottom;
+      const sheetTop = card
+        ? (card.classList.contains("open") ? stage.bottom - 230 : card.getBoundingClientRect().top)
+        : stage.bottom;
+      bottom = Math.max(0, stage.bottom - Math.min(legendTop, sheetTop)) + gap;
+    } else {
+      if (card) left = Math.max(0, card.getBoundingClientRect().right - stage.left) + gap;
+      if (legend) bottom = Math.max(0, stage.bottom - legend.getBoundingClientRect().top) + gap;
+    }
+    const size = map.getSize();
+    const minFree = 96;
+    if (left + right > size.x - minFree) {
+      const scale = (size.x - minFree) / Math.max(left + right, 1);
+      left *= scale;
+      right *= scale;
+    }
+    let bottomPad = bottom;
+    let topPad = top;
+    if (topPad + bottomPad > size.y - minFree) {
+      const scale = (size.y - minFree) / Math.max(topPad + bottomPad, 1);
+      topPad *= scale;
+      bottomPad *= scale;
+    }
+    return {
+      topLeft: [Math.round(left), Math.round(topPad)],
+      bottomRight: [Math.round(right), Math.round(bottomPad)],
+    };
+  }
+
+  function viewBoundsAt(map, center, zoom) {
+    const size = map.getSize();
+    const projected = map.project(center, zoom);
+    const southWest = map.unproject(projected.add(L.point(-size.x / 2, size.y / 2)), zoom);
+    const northEast = map.unproject(projected.add(L.point(size.x / 2, -size.y / 2)), zoom);
+    return L.latLngBounds(southWest, northEast);
   }
 
   function applyIndiaFrame(reset) {
@@ -251,11 +306,34 @@
     const size = map.getSize();
     if (!size.x || !size.y) return;
     const frame = indiaFrameBounds();
-    const zoom = map.getBoundsZoom(frame, false, L.point(16, 16));
+    const pad = mapChromePadding(map);
+    const paddingTL = L.point(pad.topLeft);
+    const paddingBR = L.point(pad.bottomRight);
+    const currentZoom = map.getZoom() || 0;
+    const previousMin = map.getMinZoom();
+    // getBoundsZoom refuses to go below minZoom, and a stale maxBounds listener
+    // pans the offset view back. Drop both while measuring.
+    map.setMaxBounds(null);
+    map.setMinZoom(1);
+    let zoom = map.getBoundsZoom(frame, false, paddingTL.add(paddingBR));
+    if (!Number.isFinite(zoom)) {
+      map.setMinZoom(previousMin);
+      return;
+    }
+    // zoomSnap is 0, so this stays fractional. Step out slightly so rounding cannot tuck a coast under the chrome.
+    zoom = Math.max(1, zoom - 0.06);
+    const paddingOffset = paddingBR.subtract(paddingTL).divideBy(2);
+    const swPoint = map.project(frame.getSouthWest(), zoom);
+    const nePoint = map.project(frame.getNorthEast(), zoom);
+    const center = map.unproject(swPoint.add(nePoint).divideBy(2).add(paddingOffset), zoom);
+    const limits = viewBoundsAt(map, center, zoom);
+    limits.extend(frame.getSouthWest());
+    limits.extend(frame.getNorthEast());
+    const atOverview = reset || currentZoom <= previousMin + 0.08 || currentZoom < zoom;
     map.setMinZoom(zoom);
-    map.setMaxBounds(frame.pad(0.06));
+    if (atOverview) map.setView(center, zoom, { animate: false });
+    map.setMaxBounds(limits.pad(0.08));
     map.options.maxBoundsViscosity = 1;
-    if (reset || map.getZoom() < zoom) map.setView(frame.getCenter(), zoom, { animate: false });
   }
 
   function addStateBorders(map) {
