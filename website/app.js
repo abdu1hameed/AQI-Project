@@ -778,6 +778,38 @@
     return { aqi, category: AQI.categoryFor(aqi), dominant };
   }
 
+  function openaqReading(row) {
+    const conc = {
+      pm25: row.pm25 == null ? null : Number(row.pm25),
+      pm10: row.pm10 == null ? null : Number(row.pm10),
+    };
+    const indian = stationIndian(conc);
+    if (indian.aqi == null) return null;
+    const us = AQI.usFromDaily(conc.pm25, conc.pm10);
+    const scored = state.scale === "us" && us && us.aqi != null ? us : indian;
+    const count = Number(row.stations_used) || 1;
+    const station = row.station || "";
+    const source = count > 1
+      ? `OpenAQ, median of ${count} stations${station ? `, nearest ${station}` : ""}.`
+      : (station ? `OpenAQ station, ${station}.` : "OpenAQ station.");
+    return {
+      aqi: scored.aqi,
+      aqiIn: indian.aqi,
+      category: scored.category,
+      categoryIn: indian.category,
+      dominant: scored.dominant || indian.dominant,
+      conc,
+      pollutants: [
+        { name: "PM2.5", value: conc.pm25, unit: "µg/m³", sub: state.scale === "us" ? null : AQI.subIndex(conc.pm25, AQI.KNOTS["PM2.5"]) },
+        { name: "PM10", value: conc.pm10, unit: "µg/m³", sub: state.scale === "us" ? null : AQI.subIndex(conc.pm10, AQI.KNOTS.PM10) },
+      ],
+      when: row.updated ? prettyTime(row.updated) : "OpenAQ",
+      source,
+      origin: "openaq",
+      note: "",
+    };
+  }
+
   async function applyOpenaq(token) {
     let data;
     try {
@@ -796,34 +828,28 @@
       if (!place) return;
       const existing = state.readings.get(name);
       if (existing && existing.origin === "cpcb") return;
-      const conc = { pm25: row.pm25, pm10: row.pm10 };
-      const indian = stationIndian(conc);
-      if (indian.aqi == null) return;
-      const scored = state.scale === "us" ? AQI.usFromDaily(conc.pm25, conc.pm10) : indian;
-      if (!scored || scored.aqi == null) return;
-      state.readings.set(name, {
-        aqi: scored.aqi,
-        aqiIn: indian.aqi,
-        category: scored.category,
-        categoryIn: indian.category,
-        dominant: scored.dominant || indian.dominant,
-        conc,
-        pollutants: [
-          { name: "PM2.5", value: conc.pm25, unit: "µg/m³", sub: state.scale === "us" ? null : AQI.subIndex(conc.pm25, AQI.KNOTS["PM2.5"]) },
-          { name: "PM10", value: conc.pm10, unit: "µg/m³", sub: state.scale === "us" ? null : AQI.subIndex(conc.pm10, AQI.KNOTS.PM10) },
-        ],
-        when: row.updated ? prettyTime(row.updated) : "OpenAQ",
-        source: row.station ? `OpenAQ station, ${row.station}.` : "OpenAQ station.",
-        origin: "openaq",
-        note: "",
-      });
+      const reading = openaqReading(row);
+      if (!reading) return;
+      state.readings.set(name, reading);
       cities += 1;
     });
-    if (cities) {
-      const line = cities === 1 ? "1 city is an OpenAQ station" : `${cities} cities are OpenAQ stations`;
-      state.sourceLine = `${line} from the last few hours. CPCB still wins where that file is fresh. Other pins are a model estimate, and the model under-reads winter smog in north India.`;
+    let areas = 0;
+    Object.entries(data.areas || {}).forEach(([key, row]) => {
+      const existing = state.areaReadings.get(key);
+      if (existing && existing.origin === "cpcb") return;
+      const reading = openaqReading(row);
+      if (!reading) return;
+      state.areaReadings.set(key, reading);
+      areas += 1;
+    });
+    if (cities || areas) {
+      const bits = [];
+      if (cities) bits.push(cities === 1 ? "1 city is an OpenAQ station" : `${cities} cities are OpenAQ stations`);
+      if (areas) bits.push(areas === 1 ? "1 area is an OpenAQ station" : `${areas} areas are OpenAQ stations`);
+      const prior = state.sourceLine && state.sourceLine.includes("CPCB") ? `${state.sourceLine} ` : "";
+      state.sourceLine = `${prior}${bits.join(", and ")} from the last few hours. Where OpenAQ has no station, the pin stays a model estimate, and the model under-reads winter smog in north India.`;
     }
-    return cities;
+    return cities + areas;
   }
 
   function renderCompare() {
@@ -1213,9 +1239,16 @@
     applyBlank("Loading");
     render();
     if (!options.fresh && restoreLiveCache()) {
+      const official = await applyCpcb(token);
+      const openaqCities = await applyOpenaq(token);
       state.loading = false;
-      state.sourceLine = modelSourceLine();
-      setStatus("Current air, model estimate.");
+      const station = (official && (official.cities || official.stations)) || openaqCities;
+      if (!station) {
+        state.sourceLine = modelSourceLine();
+        setStatus("Current air, model estimate.");
+      } else {
+        setStatus("Current air.");
+      }
       hideLoadbar();
       render();
       paintHeat();
@@ -1237,12 +1270,15 @@
       if (token !== state.token) return;
       const official = await applyCpcb(token);
       if (token !== state.token) return;
-      await applyOpenaq(token);
+      const openaqCities = await applyOpenaq(token);
       if (token !== state.token) return;
       saveLiveCache();
       const usedOfficial = official && (official.cities || official.stations);
-      setStatus(usedOfficial ? "Current air." : "Current air, model estimate.");
-      state.sourceLine = modelSourceLine();
+      if (usedOfficial || openaqCities) setStatus("Current air.");
+      else {
+        setStatus("Current air, model estimate.");
+        state.sourceLine = modelSourceLine();
+      }
       ensureHistory(true).then(() => {
         if (token !== state.token || !state.history) return;
         renderCompare();
@@ -1355,6 +1391,8 @@
     if (token !== state.token || !slice.length) return;
     const need = [];
     slice.forEach((job) => {
+      const existing = state.areaReadings.get(job.key);
+      if (existing && (existing.origin === "cpcb" || existing.origin === "openaq")) return;
       const near = nearestPlaceReading(job.area.latitude, job.area.longitude);
       if (near) {
         state.areaReadings.set(job.key, { ...near, scales: near.scales || null });
@@ -1370,7 +1408,8 @@
     const payloads = await fetchModel(areaQuery(need));
     if (token !== state.token) return;
     need.forEach((job, index) => {
-      if (state.areaReadings.get(job.key)?.origin === "cpcb") return;
+      const kept = state.areaReadings.get(job.key);
+      if (kept && (kept.origin === "cpcb" || kept.origin === "openaq")) return;
       const payload = payloads[index];
       if (!payload) return;
       const end = endFrom(payload, (ms) => ms <= Date.now());
@@ -1949,7 +1988,19 @@
       });
     });
     state.areaReadings.forEach((reading, key) => {
-      if (!reading || state.areaPayloads.has(key)) return;
+      if (!reading) return;
+      if (reading.origin === "openaq" && reading.conc) {
+        if (state.scale === "in") {
+          state.areaReadings.set(key, { ...reading, aqi: reading.aqiIn, category: reading.categoryIn });
+        } else {
+          const scored = AQI.usFromDaily(reading.conc.pm25, reading.conc.pm10);
+          if (scored.aqi != null) {
+            state.areaReadings.set(key, { ...reading, aqi: scored.aqi, category: scored.category, dominant: scored.dominant || reading.dominant });
+          }
+        }
+        return;
+      }
+      if (state.areaPayloads.has(key)) return;
       if (reading.scales && reading.scales[state.scale]) {
         state.areaReadings.set(key, { ...reading, ...reading.scales[state.scale] });
       }
@@ -2124,7 +2175,7 @@
         name: area.name,
         aqi: row ? row.aqi : null,
         category: row ? row.category : null,
-        origin: row ? (row.origin === "cpcb" ? "cpcb" : "model") : "",
+        origin: row ? (row.origin || "model") : "",
       };
     });
     const pack = (name, stateName) => {

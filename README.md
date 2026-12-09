@@ -34,7 +34,7 @@ The weather card is the [Open-Meteo forecast API](https://open-meteo.com/en/docs
 Optional station feeds, both gated on a repository secret and never written into the site:
 
 - `DATA_GOV_IN_API_KEY` for CPCB via data.gov.in. `.github/workflows/cpcb.yml` runs hourly. A fresh file replaces a city with the median of its stations. If the secret is missing, the workflow does nothing.
-- `OPENAQ_API_KEY` for OpenAQ. `python aqi-forecast/fetch_openaq.py` leaves `website/data/openaq_latest.json` unchanged when the key is absent. A fresh file fills cities that do not already have a CPCB reading.
+- `OPENAQ_API_KEY` for OpenAQ. `.github/workflows/openaq.yml` runs `python aqi-forecast/fetch_openaq.py` every hour, and it can also be run by hand. The script leaves `website/data/openaq_latest.json` unchanged when the key is absent, and it never prints or stores the key. A fresh file fills city bubbles and area rows that do not already have a CPCB reading. Monthly standings stay on the CAMS record.
 
 The 2015–2020 archive is the Kaggle set **Air Quality Data in India (2015–2020)** by rohanrao, copied from [this public mirror](https://github.com/akashnathai/hybrid_aqi_xai/tree/dataset/data/raw). It covers 21 cities and Hyderabad’s six stations. Days with no measurement stay empty. A gap of one to three days is filled only when both neighbours have a reading.
 

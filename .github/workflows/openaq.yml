@@ -1,0 +1,33 @@
+name: OpenAQ readings
+
+on:
+  schedule:
+    - cron: "47 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Fetch OpenAQ readings
+        env:
+          OPENAQ_API_KEY: ${{ secrets.OPENAQ_API_KEY }}
+        run: python aqi-forecast/fetch_openaq.py
+      - name: Commit the snapshot when it changed
+        run: |
+          if git diff --quiet -- website/data/openaq_latest.json; then
+            echo "No OpenAQ file change."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add website/data/openaq_latest.json
+          git commit -m "Update OpenAQ readings"
+          git push

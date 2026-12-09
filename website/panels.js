@@ -431,7 +431,7 @@ const Panels = (() => {
     host.innerHTML = model.areas.map((area) => {
       const waiting = area.aqi == null;
       const value = waiting ? "—" : Math.round(area.aqi);
-      const tag = waiting ? "Loading" : (area.origin === "cpcb" ? "CPCB station" : "Model estimate");
+      const tag = waiting ? "Loading" : (area.origin === "cpcb" ? "CPCB station" : area.origin === "openaq" ? "OpenAQ station" : "Model estimate");
       return `<button type="button" class="area-chip" data-area="${esc(area.key)}" style="--edge:${bandColor(area.category)}"><span>${esc(area.name)}</span><strong>${value}</strong><small>${tag}</small></button>`;
     }).join("");
   }
