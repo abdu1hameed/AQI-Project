@@ -29,6 +29,7 @@
     hydMarkers: new Map(),
     areas: null,
     areaReadings: new Map(),
+    areaQueued: new Set(),
     areaMarkers: [],
     areaFocus: null,
     hourly: new Map(),
@@ -227,6 +228,7 @@
     state.indiaMap.on("zoomend moveend", () => {
       layoutBubbles();
       paintZoomButtons();
+      followMapCity();
     });
     applyIndiaFrame(true);
     layoutBubbles();
@@ -874,11 +876,15 @@
   function select(key, fly = true) {
     state.areaFocus = null;
     state.selected = key;
+    noteProgrammaticMove();
     renderSelected();
     renderStations();
     renderTable();
+    updateMarkers();
+    queueCityAreas(focusCityName());
+    refreshPanels();
     const place = state.locations.find((item) => placeKey(item) === key);
-    if (!place || !fly) return;
+    if (!place || !fly || !state.indiaMap) return;
     const marker = state.indiaMarkers.get(key);
     if (marker) {
       state.indiaMap.flyTo(marker.getLatLng(), Math.max(state.indiaMap.getZoom(), place.place_type === "city" ? 11 : 12), { duration: 0.6 });
@@ -889,7 +895,6 @@
       state.hydMap.flyTo(hyd.getLatLng(), 12, { duration: 0.6 });
       hyd.openPopup();
     }
-    refreshPanels();
   }
 
   function applyBlank(note) {
@@ -1008,51 +1013,67 @@
     if (bar) bar.hidden = true;
   }
 
-  function runPaced(jobs, token) {
-    const gap = paceGap(jobs.length);
+  let paceRun = null;
+
+  function runPaced(jobs, token, quiet) {
+    const gap = paceGap(Math.max(jobs.length, 1));
     const estimateMs = jobs.length <= 1 ? 1200 : gap * (jobs.length - 1) + 900;
-    showLoadbar(0, jobs.length, estimateMs);
-    return new Promise((resolve) => {
-      if (!jobs.length) {
-        hideLoadbar();
+    if (!quiet) showLoadbar(0, jobs.length, estimateMs);
+    const run = {
+      jobs,
+      token,
+      next: 0,
+      active: 0,
+      done: 0,
+      started: performance.now(),
+      gap,
+      estimateMs,
+      quiet: !!quiet,
+      finished: false,
+    };
+    paceRun = run;
+    const promise = new Promise((resolve) => {
+      const finish = () => {
+        if (run.finished) return;
+        run.finished = true;
+        if (!run.quiet) hideLoadbar();
         resolve();
-        return;
-      }
-      let next = 0;
-      let active = 0;
-      let done = 0;
-      const started = performance.now();
+      };
       const kick = () => {
-        if (token !== state.token) {
-          hideLoadbar();
-          resolve();
+        if (run.token !== state.token) {
+          finish();
           return;
         }
-        const elapsed = performance.now() - started;
-        while (active < 3 && next < jobs.length && elapsed + 30 >= next * gap) {
-          const job = jobs[next];
-          next += 1;
-          active += 1;
+        const elapsed = performance.now() - run.started;
+        while (run.active < 3 && run.next < run.jobs.length && elapsed + 30 >= run.next * run.gap) {
+          const job = run.jobs[run.next];
+          run.next += 1;
+          run.active += 1;
           Promise.resolve()
             .then(job)
             .catch(() => {})
             .then(() => {
-              active -= 1;
-              done += 1;
-              showLoadbar(done, jobs.length, estimateMs);
-              if (done === jobs.length) {
-                hideLoadbar();
-                resolve();
-              } else kick();
+              run.active -= 1;
+              run.done += 1;
+              if (!run.quiet) showLoadbar(run.done, run.jobs.length, run.estimateMs);
+              if (run.next >= run.jobs.length && run.active === 0) finish();
+              else kick();
             });
         }
-        if (next < jobs.length && active < 3 && done < jobs.length) {
-          const waitFor = Math.max(40, next * gap - (performance.now() - started));
+        if (!run.finished && run.next < run.jobs.length && run.active < 3) {
+          const waitFor = Math.max(40, run.next * run.gap - (performance.now() - run.started));
           setTimeout(kick, waitFor);
         }
       };
+      run.kick = kick;
+      if (!jobs.length) {
+        finish();
+        return;
+      }
       kick();
     });
+    run.promise = promise;
+    return promise;
   }
 
   function underScale(scale, fn) {
@@ -1296,17 +1317,38 @@
     paintHeat();
   }
 
+  function pendingAreaJobs(city) {
+    const list = (state.areas && state.areas.cities[city]) || [];
+    const pending = [];
+    list.forEach((area) => {
+      const key = `${city}|${area.match}`;
+      if (state.areaReadings.has(key) || state.areaQueued.has(key)) return;
+      state.areaQueued.add(key);
+      pending.push({ city, area, key });
+    });
+    return pending;
+  }
+
   function collectAreaJobs() {
     if (!state.areas) return [];
     const pending = [];
-    Object.entries(state.areas.cities).forEach(([city, list]) => {
-      list.forEach((area) => {
-        const key = `${city}|${area.match}`;
-        if (state.areaReadings.has(key)) return;
-        pending.push({ city, area, key });
-      });
+    Object.keys(state.areas.cities).forEach((city) => {
+      pending.push(...pendingAreaJobs(city));
     });
     return chunkList(pending, 24);
+  }
+
+  function queueCityAreas(city) {
+    const pending = pendingAreaJobs(city);
+    if (!pending.length) return;
+    const token = state.token;
+    const jobs = chunkList(pending, 24).map((slice) => () => runAreaBatch(slice, token));
+    if (paceRun && !paceRun.finished && paceRun.token === token) {
+      jobs.forEach((job) => paceRun.jobs.push(job));
+      paceRun.kick();
+      return;
+    }
+    runPaced(jobs, token, true);
   }
 
   async function runAreaBatch(slice, token) {
@@ -1322,6 +1364,7 @@
     });
     if (!need.length) {
       paintAreaMarkers();
+      refreshPanels();
       return;
     }
     const payloads = await fetchModel(areaQuery(need));
@@ -1773,8 +1816,11 @@
     if (!city) return;
     state.areaFocus = { key, city, name };
     state.selected = city;
+    noteProgrammaticMove();
     renderSelected();
     renderTable();
+    updateMarkers();
+    queueCityAreas(city);
     refreshPanels();
     let target = found ? found.marker.getLatLng() : null;
     if (!target && state.areas && state.areas.cities[city]) {
@@ -1789,10 +1835,44 @@
   }
 
   function focusCityName() {
-    if (state.areaFocus) return state.areaFocus.city;
+    if (state.areaFocus && state.areaFocus.city) return state.areaFocus.city;
     const place = state.locations.find((item) => placeKey(item) === state.selected);
-    if (place && place.place_type === "city") return place.place_name;
-    return "Hyderabad";
+    if (!place) return "Hyderabad";
+    if (place.place_type === "city") return place.place_name;
+    if (place.place_type === "hyderabad_station") return "Hyderabad";
+    return place.place_name;
+  }
+
+  let suppressCityFollowUntil = 0;
+
+  function noteProgrammaticMove() {
+    suppressCityFollowUntil = performance.now() + 900;
+  }
+
+  function followMapCity() {
+    const map = state.indiaMap;
+    if (!map || !state.locations.length || performance.now() < suppressCityFollowUntil) return;
+    if (map.getZoom() < 9) return;
+    const center = map.getCenter();
+    let best = null;
+    let bestKm = Infinity;
+    state.locations.forEach((place) => {
+      if (place.place_type !== "city") return;
+      const distance = kmBetween(place.latitude, place.longitude, center.lat, center.lng);
+      if (distance < bestKm) {
+        bestKm = distance;
+        best = place;
+      }
+    });
+    if (!best || bestKm > 80) return;
+    if (focusCityName() === best.place_name) return;
+    state.areaFocus = null;
+    state.selected = best.place_name;
+    renderSelected();
+    renderTable();
+    updateMarkers();
+    queueCityAreas(best.place_name);
+    refreshPanels();
   }
 
   function dayValue(city, iso) {
@@ -2044,7 +2124,7 @@
         name: area.name,
         aqi: row ? row.aqi : null,
         category: row ? row.category : null,
-        origin: row && row.origin === "cpcb" ? "cpcb" : "model",
+        origin: row ? (row.origin === "cpcb" ? "cpcb" : "model") : "",
       };
     });
     const pack = (name, stateName) => {
@@ -2120,6 +2200,7 @@
         state.camsDaily = cams;
         buildAreaMarkers();
         paintAreaMarkers();
+        queueCityAreas(focusCityName());
         refreshPanels();
       });
     } catch (error) {

@@ -418,14 +418,20 @@ const Panels = (() => {
   function areas(model) {
     const host = $("areas-grid");
     $("areas-heading").textContent = `Areas in ${model.cityName}`;
-    $("areas-note").textContent = "Stations are real CPCB and state-board sites. A neighbourhood without a live station uses the model at that point. The grid is about 45 km, so nearby areas can read alike until the station feed is on.";
+    const base = "Stations are real CPCB and state-board sites. A neighbourhood without a live station uses the model at that point. The grid is about 45 km, so nearby areas can read alike until the station feed is on.";
     if (!model.areas.length) {
       host.innerHTML = "";
+      $("areas-note").textContent = `${model.cityName} has no separate monitored areas.`;
       return;
     }
+    const few = model.areas.length < 3
+      ? `${model.cityName} has only ${model.areas.length === 1 ? "one monitored area" : `${model.areas.length} monitored areas`}. `
+      : "";
+    $("areas-note").textContent = few + base;
     host.innerHTML = model.areas.map((area) => {
-      const value = area.aqi == null ? "—" : Math.round(area.aqi);
-      const tag = area.origin === "cpcb" ? "CPCB station" : "Model estimate";
+      const waiting = area.aqi == null;
+      const value = waiting ? "—" : Math.round(area.aqi);
+      const tag = waiting ? "Loading" : (area.origin === "cpcb" ? "CPCB station" : "Model estimate");
       return `<button type="button" class="area-chip" data-area="${esc(area.key)}" style="--edge:${bandColor(area.category)}"><span>${esc(area.name)}</span><strong>${value}</strong><small>${tag}</small></button>`;
     }).join("");
   }
