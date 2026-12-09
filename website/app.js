@@ -852,6 +852,14 @@
     return cities + areas;
   }
 
+  async function loadOpenaqFirst(token) {
+    await applyOpenaq(token);
+    if (token !== state.token) return;
+    render();
+    paintHeat();
+    paintAreaMarkers();
+  }
+
   function renderCompare() {
     const a = state.locations.find((place) => placeKey(place) === $("cmp-a").value);
     const b = state.locations.find((place) => placeKey(place) === $("cmp-b").value);
@@ -1309,7 +1317,10 @@
       else rest.push(place);
     });
     const batches = [hyd, ...chunkList(rest, 16)].filter((batch) => batch.length);
-    const jobs = batches.map((batch, index) => () => runCityBatch(batch, token, index === 0));
+    const jobs = [() => loadOpenaqFirst(token)];
+    batches.forEach((batch, index) => {
+      jobs.push(() => runCityBatch(batch, token, index === 0));
+    });
     collectAreaJobs().forEach((slice) => {
       jobs.push(() => runAreaBatch(slice, token));
     });
@@ -1325,23 +1336,29 @@
       const payload = payloads[index];
       const end = endFrom(payload, (ms) => ms <= Date.now());
       const key = placeKey(place);
+      const existing = state.readings.get(key);
+      const keepStation = existing && (existing.origin === "cpcb" || existing.origin === "openaq");
       if (end == null) {
-        state.readings.set(key, { aqi: null, category: null, dominant: null, note: "No current hour in the feed.", when: "", source: "" });
+        if (!keepStation) {
+          state.readings.set(key, { aqi: null, category: null, dominant: null, note: "No current hour in the feed.", when: "", source: "" });
+        }
         return;
       }
       const dual = dualFromPayload(payload, end, place.place_type === "city");
       state.payloads.set(key, { payload, end });
-      state.readings.set(key, faceReading({
-        when: prettyTime(new Date(end).toISOString()),
-        source: "About 45 km. Ozone is listed, and left out of the number.",
-        origin: "model",
-      }, dual));
+      if (!keepStation) {
+        state.readings.set(key, faceReading({
+          when: prettyTime(new Date(end).toISOString()),
+          source: "About 45 km. Ozone is listed, and left out of the number.",
+          origin: "model",
+        }, dual));
+      }
       if (dual.hourly) {
         state.hourlyDual.set(key, dual.hourly);
         state.hourly.set(place.place_name, dual.hourly[state.scale] || dual.hourly.in);
       }
     });
-    if (first) {
+    if (first && !(state.sourceLine && (state.sourceLine.includes("OpenAQ") || state.sourceLine.includes("CPCB")))) {
       state.sourceLine = modelSourceLine();
       setStatus("Current air, model estimate.");
       ensureHistory(true).then(() => {
