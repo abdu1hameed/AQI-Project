@@ -1,2332 +1,2332 @@
 {
-  "fetched_at": "2026-12-09T06:40:09+05:30",
+  "fetched_at": "2026-12-09T17:34:11+05:30",
   "source": "OpenAQ",
   "cities": {
     "Ahmedabad": {
       "station": "Raikhad, Ahmedabad - IITM",
       "stations_used": 5,
-      "pm25": 58.5,
-      "pm10": 124.4,
-      "updated": "2026-12-08T22:15:00Z"
+      "pm25": 45.4,
+      "pm10": 101.8,
+      "updated": "2026-12-09T10:15:00Z"
     },
     "Aizawl": {
       "station": "Sikulpuikawn, Aizawl - Mizoram PCB",
       "stations_used": 1,
-      "pm25": 34.0,
-      "pm10": 147.0,
-      "updated": "2026-12-08T22:15:00Z"
+      "pm25": 1.0,
+      "pm10": 69.0,
+      "updated": "2026-12-09T10:15:00Z"
     },
     "Amaravati": {
       "station": "Secretariat, Amaravati - APPCB",
       "stations_used": 4,
-      "pm25": 50.3,
-      "pm10": 86.2,
-      "updated": "2026-12-08T22:30:00Z"
+      "pm25": 40.1,
+      "pm10": 78.4,
+      "updated": "2026-12-09T10:30:00Z"
     },
     "Amritsar": {
       "station": "Golden Temple, Amritsar - PPCB",
       "stations_used": 1,
-      "pm25": 57.2,
-      "pm10": 137.2,
-      "updated": "2026-12-08T22:15:00Z"
+      "pm25": 81.2,
+      "pm10": 194.8,
+      "updated": "2026-12-09T10:15:00Z"
     },
     "Bengaluru": {
       "station": "Hombegowda Nagar, Bengaluru - KSPCB",
       "stations_used": 4,
-      "pm25": 42.6,
-      "pm10": 96.0,
-      "updated": "2026-12-08T22:15:00Z"
+      "pm25": 41.8,
+      "pm10": 86.4,
+      "updated": "2026-12-09T10:30:00Z"
     },
     "Bhopal": {
       "station": "T T Nagar, Bhopal - MPPCB",
       "stations_used": 5,
-      "pm25": 73.0,
-      "pm10": 129.0,
-      "updated": "2026-12-09T00:00:00Z"
+      "pm25": 42.0,
+      "pm10": 73.0,
+      "updated": "2026-12-09T11:00:00Z"
     },
     "Chandigarh": {
       "station": "Sector 22, Chandigarh - CPCC",
       "stations_used": 3,
-      "pm25": 39.0,
-      "pm10": 48.9,
-      "updated": "2026-12-08T22:30:00Z"
+      "pm25": 22.0,
+      "pm10": 41.0,
+      "updated": "2026-12-09T10:30:00Z"
     },
     "Chennai": {
       "station": "Royapuram, Chennai - TNPCB",
       "stations_used": 5,
-      "pm25": 36.3,
-      "pm10": 97.0,
-      "updated": "2026-12-08T22:30:00Z"
+      "pm25": 38.7,
+      "pm10": 90.0,
+      "updated": "2026-12-09T10:30:00Z"
     },
     "Coimbatore": {
       "station": "SIDCO Kurichi, Coimbatore - TNPCB",
       "stations_used": 1,
-      "pm25": 62.0,
-      "pm10": 63.0,
-      "updated": "2026-12-08T21:45:00Z"
+      "pm25": 18.6,
+      "pm10": 35.4,
+      "updated": "2026-12-09T10:15:00Z"
     },
     "Delhi": {
       "station": "Chandni Chowk, Delhi - IITM",
       "stations_used": 5,
-      "pm25": 88.6,
-      "pm10": 130.2,
-      "updated": "2026-12-08T22:30:00Z"
+      "pm25": 51.5,
+      "pm10": 102.0,
+      "updated": "2026-12-09T10:30:00Z"
     },
     "Guwahati": {
       "station": "Pan Bazaar, Guwahati - APCB",
       "stations_used": 5,
-      "pm25": 25.9,
-      "pm10": 68.0,
-      "updated": "2026-12-08T22:30:00Z"
+      "pm25": 40.1,
+      "pm10": 71.7,
+      "updated": "2026-12-09T10:30:00Z"
     },
     "Hyderabad": {
       "station": "Somajiguda, Hyderabad - TSPCB",
       "stations_used": 5,
-      "pm25": 30.3,
-      "pm10": 72.5,
-      "updated": "2026-12-08T22:30:00Z"
+      "pm25": 26.0,
+      "pm10": 59.9,
+      "updated": "2026-12-09T10:30:00Z"
     },
     "Jaipur": {
       "station": "Police Commissionerate, Jaipur - RSPCB",
       "stations_used": 5,
-      "pm25": 61.6,
-      "pm10": 103.8,
-      "updated": "2026-12-08T22:15:00Z"
+      "pm25": 44.0,
+      "pm10": 127.0,
+      "updated": "2026-12-09T10:15:00Z"
     },
     "Kochi": {
       "station": "Ambalamugal ",
       "stations_used": 2,
-      "pm25": 56.6,
-      "pm10": 61.8,
-      "updated": "2026-12-09T00:00:00Z"
+      "pm25": 42.3,
+      "pm10": 71.4,
+      "updated": "2026-12-09T11:00:00Z"
     },
     "Kolkata": {
       "station": "Fort William, Kolkata - WBPCB",
       "stations_used": 5,
-      "pm25": 59.8,
-      "pm10": 118.0,
-      "updated": "2026-12-08T22:15:00Z"
+      "pm25": 41.7,
+      "pm10": 78.8,
+      "updated": "2026-12-09T10:15:00Z"
     },
     "Lucknow": {
       "station": "Lalbagh, Lucknow - CPCB",
       "stations_used": 5,
-      "pm25": 31.0,
-      "pm10": 88.6,
-      "updated": "2026-12-08T22:15:00Z"
+      "pm25": 29.7,
+      "pm10": 52.6,
+      "updated": "2026-12-09T10:15:00Z"
     },
     "Mumbai": {
-      "station": "Powai, Mumbai - MPCB",
-      "stations_used": 4,
-      "pm25": 76.0,
-      "pm10": 112.5,
-      "updated": "2026-12-08T22:30:00Z"
+      "station": "Mumbai",
+      "stations_used": 5,
+      "pm25": 59.4,
+      "pm10": 118.5,
+      "updated": "2026-12-09T10:30:00Z"
     },
     "Patna": {
-      "station": "Rajbansi Nagar, Patna - BSPCB",
-      "stations_used": 4,
-      "pm25": 69.4,
-      "pm10": 197.6,
-      "updated": "2026-12-08T22:30:00Z"
+      "station": "IGSC Planetarium Complex, Patna - BSPCB",
+      "stations_used": 5,
+      "pm25": 45.5,
+      "pm10": 93.4,
+      "updated": "2026-12-09T10:30:00Z"
     },
     "Shillong": {
-      "station": "Lumpyngngad, Shillong - Meghalaya PCB",
-      "stations_used": 1,
-      "pm25": 91.0,
-      "pm10": 69.0,
-      "updated": "2026-12-08T11:30:00Z"
+      "station": "JN Stadium, Shillong - Meghalaya PCB",
+      "stations_used": 2,
+      "pm25": 38.2,
+      "pm10": 48.1,
+      "updated": "2026-12-09T05:15:00Z"
     },
     "Thiruvananthapuram": {
       "station": "Plammoodu, Thiruvananthapuram - Kerala PCB",
       "stations_used": 2,
-      "pm25": 19.2,
-      "pm10": 64.5,
-      "updated": "2026-12-08T22:30:00Z"
+      "pm25": 20.0,
+      "pm10": 66.5,
+      "updated": "2026-12-09T10:30:00Z"
     },
     "Visakhapatnam": {
       "station": "GVM Corporation, Visakhapatnam - APPCB",
       "stations_used": 1,
-      "pm25": 130.0,
-      "pm10": 399.0,
-      "updated": "2026-12-08T22:15:00Z"
+      "pm25": 75.0,
+      "pm10": 136.0,
+      "updated": "2026-12-09T10:15:00Z"
     },
     "Itanagar": {
       "station": "Naharlagun, Naharlagun - APSPCB",
       "stations_used": 1,
-      "pm25": 31.3,
-      "pm10": 54.0,
-      "updated": "2026-12-08T22:15:00Z"
+      "pm25": 1.2,
+      "pm10": 64.0,
+      "updated": "2026-12-09T09:45:00Z"
     },
     "Raipur": {
       "station": "Bhatagaon New ISBT, Raipur - CECB",
       "stations_used": 4,
-      "pm25": 20.4,
-      "pm10": 65.5,
-      "updated": "2026-12-08T22:00:00Z"
+      "pm25": 18.7,
+      "pm10": 77.5,
+      "updated": "2026-12-09T10:00:00Z"
     },
     "Gandhinagar": {
       "station": "Sector-10, Gandhinagar - GPCB",
       "stations_used": 5,
-      "pm25": 56.1,
-      "pm10": 124.4,
-      "updated": "2026-12-08T22:30:00Z"
+      "pm25": 37.5,
+      "pm10": 93.9,
+      "updated": "2026-12-09T10:30:00Z"
     },
     "Kohima": {
       "station": "PWD Juction, Kohima - NPCB",
       "stations_used": 1,
-      "pm25": 37.0,
-      "pm10": 56.5,
-      "updated": "2026-12-08T22:15:00Z"
+      "pm25": 53.3,
+      "pm10": 80.0,
+      "updated": "2026-12-09T10:00:00Z"
     },
     "Bhubaneswar": {
       "station": "Lingraj Mandir, Bhubaneswar - OSPCB",
       "stations_used": 2,
-      "pm25": 34.5,
-      "pm10": 62.0,
-      "updated": "2026-12-08T22:15:00Z"
+      "pm25": 27.0,
+      "pm10": 54.5,
+      "updated": "2026-12-09T10:00:00Z"
     },
     "Gangtok": {
       "station": "Zero Point GICI, Gangtok - SSPCB",
       "stations_used": 1,
-      "pm25": 55.5,
-      "pm10": 106.5,
-      "updated": "2026-12-08T22:30:00Z"
+      "pm25": 89.6,
+      "pm10": 136.4,
+      "updated": "2026-12-09T10:15:00Z"
     },
     "Agartala": {
       "station": "Bardowali, Agartala - Tripura SPCB",
       "stations_used": 1,
-      "pm25": 49.6,
-      "pm10": 140.8,
-      "updated": "2026-12-08T22:00:00Z"
+      "pm25": 25.2,
+      "pm10": 131.9,
+      "updated": "2026-12-09T10:00:00Z"
     },
     "Dehradun": {
       "station": "Doon University, Dehradun - UKPCB",
       "stations_used": 1,
-      "pm25": 34.6,
-      "pm10": 51.2,
-      "updated": "2026-12-08T22:00:00Z"
+      "pm25": 14.9,
+      "pm10": 47.2,
+      "updated": "2026-12-09T10:00:00Z"
     },
     "Daman": {
       "station": "Phase-1 GIDC, Vapi - GPCB",
       "stations_used": 1,
-      "pm25": 57.8,
-      "pm10": 104.0,
-      "updated": "2026-12-08T22:30:00Z"
+      "pm25": 41.6,
+      "pm10": 88.0,
+      "updated": "2026-12-09T10:30:00Z"
     },
     "Srinagar": {
       "station": "Rajbagh, Srinagar - JKSPCB",
       "stations_used": 5,
-      "pm25": 111.6,
-      "pm10": 56.2,
-      "updated": "2026-12-09T00:00:00Z"
+      "pm25": 145.2,
+      "pm10": 53.0,
+      "updated": "2026-12-09T11:00:00Z"
     },
     "Leh": {
       "station": "Leh, Ladakh",
       "stations_used": 2,
-      "pm25": 10.6,
-      "pm10": 18.6,
-      "updated": "2026-12-09T00:00:00Z"
+      "pm25": 13.7,
+      "pm10": 15.2,
+      "updated": "2026-12-09T11:00:00Z"
     },
     "Puducherry": {
       "station": "Jawahar Nagar, Puducherry - PPCC",
       "stations_used": 1,
-      "pm25": 84.0,
-      "pm10": 102.0,
-      "updated": "2026-12-08T22:15:00Z"
+      "pm25": 40.0,
+      "pm10": 48.0,
+      "updated": "2026-12-09T10:15:00Z"
     },
     "Kanpur": {
       "station": "Nehru Nagar, Kanpur - UPPCB",
       "stations_used": 3,
-      "pm25": 31.0,
-      "pm10": 75.6,
-      "updated": "2026-12-08T22:30:00Z"
+      "pm25": 13.5,
+      "pm10": 41.6,
+      "updated": "2026-12-09T10:30:00Z"
     },
     "Noida": {
       "station": "Sector-26, Noida",
       "stations_used": 5,
-      "pm25": 38.0,
-      "pm10": 69.5,
-      "updated": "2026-12-09T00:00:00Z"
+      "pm25": 28.0,
+      "pm10": 65.0,
+      "updated": "2026-12-09T11:00:00Z"
     },
     "Ghaziabad": {
       "station": "Sanjay Nagar, Ghaziabad - UPPCB",
       "stations_used": 5,
-      "pm25": 37.0,
-      "pm10": 60.0,
-      "updated": "2026-12-08T22:30:00Z"
+      "pm25": 23.5,
+      "pm10": 61.0,
+      "updated": "2026-12-09T10:30:00Z"
     },
     "Varanasi": {
       "station": "Maldahiya, Varanasi - UPPCB",
       "stations_used": 4,
-      "pm25": 40.0,
-      "pm10": 104.8,
-      "updated": "2026-12-08T22:15:00Z"
+      "pm25": 18.2,
+      "pm10": 38.0,
+      "updated": "2026-12-09T10:15:00Z"
     },
     "Agra": {
       "station": "Sanjay Palace, Agra - UPPCB",
       "stations_used": 5,
-      "pm25": 32.3,
-      "pm10": 93.0,
-      "updated": "2026-12-08T22:30:00Z"
+      "pm25": 20.2,
+      "pm10": 62.7,
+      "updated": "2026-12-09T10:30:00Z"
     },
     "Gaya": {
       "station": "Collectorate, Gaya - BSPCB",
       "stations_used": 3,
-      "pm25": 26.9,
-      "pm10": 62.1,
-      "updated": "2026-12-08T22:15:00Z"
+      "pm25": 28.0,
+      "pm10": 69.8,
+      "updated": "2026-12-09T10:30:00Z"
     },
     "Muzaffarpur": {
       "station": "Buddha Colony, Muzaffarpur - BSPCB",
       "stations_used": 3,
-      "pm25": 55.0,
-      "pm10": 94.2,
-      "updated": "2026-12-08T22:30:00Z"
+      "pm25": 56.0,
+      "pm10": 93.3,
+      "updated": "2026-12-09T10:30:00Z"
     },
     "Dhanbad": {
       "station": "Tata Stadium - Jorapokhar - JSPCB",
       "stations_used": 1,
-      "pm25": 44.0,
-      "pm10": 106.5,
-      "updated": "2026-12-08T22:30:00Z"
+      "pm25": 19.4,
+      "pm10": 49.3,
+      "updated": "2026-12-09T10:30:00Z"
     },
     "Cuttack": {
       "station": "CDA Area, Cuttack - OSPCB",
       "stations_used": 2,
-      "pm25": 21.5,
-      "pm10": 50.0,
-      "updated": "2026-12-08T22:15:00Z"
+      "pm25": 22.5,
+      "pm10": 49.0,
+      "updated": "2026-12-09T10:00:00Z"
     },
     "Bhilai": {
       "station": "Hathkhoj, Bhilai - CECB",
       "stations_used": 3,
-      "pm25": 39.9,
-      "pm10": 67.7,
-      "updated": "2026-12-08T22:00:00Z"
+      "pm25": 26.9,
+      "pm10": 48.2,
+      "updated": "2026-12-09T10:00:00Z"
     },
     "Jodhpur": {
       "station": "Collectorate, Jodhpur - RSPCB",
       "stations_used": 5,
-      "pm25": 59.0,
-      "pm10": 141.6,
-      "updated": "2026-12-08T22:15:00Z"
+      "pm25": 39.0,
+      "pm10": 109.0,
+      "updated": "2026-12-09T10:15:00Z"
     },
     "Kota": {
       "station": "Nayapura, Kota - RSPCB",
       "stations_used": 3,
-      "pm25": 68.0,
-      "pm10": 151.4,
-      "updated": "2026-12-08T22:00:00Z"
+      "pm25": 45.9,
+      "pm10": 112.0,
+      "updated": "2026-12-09T10:00:00Z"
     },
     "Udaipur": {
       "station": "Ashok Nagar, Udaipur - RSPCB",
       "stations_used": 1,
-      "pm25": 43.7,
-      "pm10": 147.7,
-      "updated": "2026-12-08T21:45:00Z"
+      "pm25": 30.2,
+      "pm10": 119.1,
+      "updated": "2026-12-09T09:45:00Z"
     },
     "Indore": {
       "station": "Airport Area, Indore - IMC",
       "stations_used": 5,
-      "pm25": 39.0,
-      "pm10": 74.0,
-      "updated": "2026-12-08T22:30:00Z"
+      "pm25": 31.1,
+      "pm10": 69.4,
+      "updated": "2026-12-09T10:30:00Z"
     },
     "Gwalior": {
       "station": "City Center, Gwalior - MPPCB",
       "stations_used": 3,
-      "pm25": 77.0,
-      "pm10": 123.0,
-      "updated": "2026-12-08T22:15:00Z"
+      "pm25": 35.0,
+      "pm10": 70.0,
+      "updated": "2026-12-09T10:15:00Z"
     },
     "Pune": {
       "station": "Revenue Colony-Shivajinagar, Pune - IITM",
       "stations_used": 5,
-      "pm25": 112.8,
-      "pm10": 218.9,
-      "updated": "2026-12-08T22:15:00Z"
+      "pm25": 78.5,
+      "pm10": 167.3,
+      "updated": "2026-12-09T10:15:00Z"
     },
     "Nagpur": {
       "station": "Mahal, Nagpur - MPCB",
       "stations_used": 5,
-      "pm25": 142.3,
-      "pm10": 238.0,
-      "updated": "2026-12-09T00:00:00Z"
+      "pm25": 114.0,
+      "pm10": 170.9,
+      "updated": "2026-12-09T11:00:00Z"
     },
     "Surat": {
       "station": "Katargam, Surat - Nexteng Enviro",
       "stations_used": 2,
       "pm25": 80.3,
-      "pm10": 207.2,
-      "updated": "2026-12-08T22:15:00Z"
+      "pm10": 175.4,
+      "updated": "2026-12-09T10:15:00Z"
     },
     "Vadodara": {
       "station": "Bapunagar, Vadodara - Nexteng Enviro",
       "stations_used": 2,
-      "pm25": 56.1,
+      "pm25": 61.6,
       "pm10": 85.5,
-      "updated": "2026-12-08T22:15:00Z"
+      "updated": "2026-12-09T10:15:00Z"
     },
     "Ludhiana": {
       "station": "Punjab Agricultural University, Ludhiana - PPCB",
       "stations_used": 1,
-      "pm25": 60.1,
-      "pm10": 120.2,
-      "updated": "2026-12-08T22:15:00Z"
+      "pm25": 37.2,
+      "pm10": 74.4,
+      "updated": "2026-12-09T10:15:00Z"
     },
     "Gurugram": {
       "station": "Vikas Sadan, Gurugram - HSPCB",
       "stations_used": 5,
-      "pm25": 69.0,
-      "pm10": 103.0,
-      "updated": "2026-12-09T00:00:00Z"
+      "pm25": 54.1,
+      "pm10": 141.2,
+      "updated": "2026-12-09T11:00:00Z"
     },
     "Faridabad": {
       "station": "New Industrial Town, Faridabad - HSPCB",
       "stations_used": 5,
-      "pm25": 76.6,
-      "pm10": 177.5,
-      "updated": "2026-12-08T22:15:00Z"
+      "pm25": 61.0,
+      "pm10": 114.0,
+      "updated": "2026-12-09T10:15:00Z"
     },
     "Vijayawada": {
       "station": "Rajiv Gandhi Park, Vijayawada - APPCB",
       "stations_used": 4,
-      "pm25": 50.3,
-      "pm10": 86.2,
-      "updated": "2026-12-08T22:30:00Z"
+      "pm25": 40.1,
+      "pm10": 78.4,
+      "updated": "2026-12-09T10:30:00Z"
     },
     "Silchar": {
       "station": "Tarapur, Silchar - PCBA",
       "stations_used": 1,
-      "pm25": 40.5,
-      "pm10": 80.6,
-      "updated": "2026-12-08T22:30:00Z"
+      "pm25": 23.0,
+      "pm10": 55.4,
+      "updated": "2026-12-09T10:30:00Z"
     },
     "Haridwar": {
       "station": "Shivaji Nagar, Rishikesh - UKPCB",
       "stations_used": 1,
-      "pm25": 31.5,
-      "pm10": 45.0,
-      "updated": "2026-12-08T22:30:00Z"
+      "pm25": 64.5,
+      "pm10": 92.2,
+      "updated": "2026-12-09T10:30:00Z"
     }
   },
   "areas": {
     "Ahmedabad|maninagar": {
       "station": "Maninagar, Ahmedabad - GPCB",
       "stations_used": 1,
-      "pm25": 76.3,
-      "pm10": 130.7,
-      "updated": "2026-12-08T22:15:00Z"
+      "pm25": 59.2,
+      "pm10": 117.1,
+      "updated": "2026-12-09T10:15:00Z"
     },
     "Ahmedabad|sardar vallabhbhai patel stadium": {
       "station": "Raikhad, Ahmedabad - IITM",
       "stations_used": 1,
-      "pm25": 66.3,
-      "pm10": 136.0,
-      "updated": "2026-12-08T22:15:00Z"
+      "pm25": 58.2,
+      "pm10": 111.8,
+      "updated": "2026-12-09T10:00:00Z"
     },
     "Ahmedabad|gyaspur": {
       "station": "Gyaspur, Ahmedabad - IITM",
       "stations_used": 1,
-      "pm25": 34.8,
-      "pm10": 95.5,
-      "updated": "2026-12-08T22:15:00Z"
+      "pm25": 35.0,
+      "pm10": 101.8,
+      "updated": "2026-12-09T10:15:00Z"
     },
     "Ahmedabad|rakhial": {
       "station": "Rakhial, Ahmedabad - IITM",
       "stations_used": 1,
-      "pm25": 54.8,
-      "pm10": 108.2,
-      "updated": "2026-12-08T22:15:00Z"
+      "pm25": 45.4,
+      "pm10": 96.8,
+      "updated": "2026-12-09T10:15:00Z"
     },
     "Ahmedabad|raikhad": {
       "station": "Raikhad, Ahmedabad - IITM",
       "stations_used": 1,
-      "pm25": 66.3,
-      "pm10": 136.0,
-      "updated": "2026-12-08T22:15:00Z"
+      "pm25": 58.2,
+      "pm10": 111.8,
+      "updated": "2026-12-09T10:00:00Z"
     },
     "Ahmedabad|chandkheda": {
       "station": "Chandkheda, Ahmedabad - IITM",
       "stations_used": 1,
-      "pm25": 58.5,
-      "pm10": 124.4,
-      "updated": "2026-12-08T21:45:00Z"
+      "pm25": 37.5,
+      "pm10": 93.9,
+      "updated": "2026-12-09T09:45:00Z"
     },
     "Ahmedabad|sac isro bopal": {
       "station": "Gyaspur, Ahmedabad - IITM",
       "stations_used": 1,
-      "pm25": 34.8,
-      "pm10": 95.5,
-      "updated": "2026-12-08T22:15:00Z"
+      "pm25": 35.0,
+      "pm10": 101.8,
+      "updated": "2026-12-09T10:15:00Z"
     },
     "Ahmedabad|sac isro satellite": {
       "station": "Gyaspur, Ahmedabad - IITM",
       "stations_used": 1,
-      "pm25": 34.8,
-      "pm10": 95.5,
-      "updated": "2026-12-08T22:15:00Z"
+      "pm25": 35.0,
+      "pm10": 101.8,
+      "updated": "2026-12-09T10:15:00Z"
     },
     "Ahmedabad|svpi airport hansol": {
       "station": "Chandkheda, Ahmedabad - IITM",
       "stations_used": 1,
-      "pm25": 58.5,
-      "pm10": 124.4,
-      "updated": "2026-12-08T21:45:00Z"
+      "pm25": 37.5,
+      "pm10": 93.9,
+      "updated": "2026-12-09T09:45:00Z"
     },
     "Ahmedabad|satellite": {
       "station": "Raikhad, Ahmedabad - IITM",
       "stations_used": 1,
-      "pm25": 66.3,
-      "pm10": 136.0,
-      "updated": "2026-12-08T22:15:00Z"
+      "pm25": 58.2,
+      "pm10": 111.8,
+      "updated": "2026-12-09T10:00:00Z"
     },
     "Ahmedabad|bopal": {
       "station": "Gyaspur, Ahmedabad - IITM",
       "stations_used": 1,
-      "pm25": 34.8,
-      "pm10": 95.5,
-      "updated": "2026-12-08T22:15:00Z"
+      "pm25": 35.0,
+      "pm10": 101.8,
+      "updated": "2026-12-09T10:15:00Z"
     },
     "Ahmedabad|vastrapur": {
       "station": "Raikhad, Ahmedabad - IITM",
       "stations_used": 1,
-      "pm25": 66.3,
-      "pm10": 136.0,
-      "updated": "2026-12-08T22:15:00Z"
+      "pm25": 58.2,
+      "pm10": 111.8,
+      "updated": "2026-12-09T10:00:00Z"
     },
     "Ahmedabad|paldi": {
       "station": "Raikhad, Ahmedabad - IITM",
       "stations_used": 1,
-      "pm25": 66.3,
-      "pm10": 136.0,
-      "updated": "2026-12-08T22:15:00Z"
+      "pm25": 58.2,
+      "pm10": 111.8,
+      "updated": "2026-12-09T10:00:00Z"
     },
     "Ahmedabad|naroda": {
       "station": "Rakhial, Ahmedabad - IITM",
       "stations_used": 1,
-      "pm25": 54.8,
-      "pm10": 108.2,
-      "updated": "2026-12-08T22:15:00Z"
+      "pm25": 45.4,
+      "pm10": 96.8,
+      "updated": "2026-12-09T10:15:00Z"
     },
     "Ahmedabad|thaltej": {
       "station": "Raikhad, Ahmedabad - IITM",
       "stations_used": 1,
-      "pm25": 66.3,
-      "pm10": 136.0,
-      "updated": "2026-12-08T22:15:00Z"
+      "pm25": 58.2,
+      "pm10": 111.8,
+      "updated": "2026-12-09T10:00:00Z"
     },
     "Aizawl|sikulpuikawn": {
       "station": "Sikulpuikawn, Aizawl - Mizoram PCB",
       "stations_used": 1,
-      "pm25": 34.0,
-      "pm10": 147.0,
-      "updated": "2026-12-08T22:15:00Z"
+      "pm25": 1.0,
+      "pm10": 69.0,
+      "updated": "2026-12-09T10:15:00Z"
     },
     "Aizawl|zarkawt": {
       "station": "Sikulpuikawn, Aizawl - Mizoram PCB",
       "stations_used": 1,
-      "pm25": 34.0,
-      "pm10": 147.0,
-      "updated": "2026-12-08T22:15:00Z"
+      "pm25": 1.0,
+      "pm10": 69.0,
+      "updated": "2026-12-09T10:15:00Z"
     },
     "Aizawl|bawngkawn": {
       "station": "Sikulpuikawn, Aizawl - Mizoram PCB",
       "stations_used": 1,
-      "pm25": 34.0,
-      "pm10": 147.0,
-      "updated": "2026-12-08T22:15:00Z"
+      "pm25": 1.0,
+      "pm10": 69.0,
+      "updated": "2026-12-09T10:15:00Z"
     },
     "Aizawl|durtlang": {
       "station": "Sikulpuikawn, Aizawl - Mizoram PCB",
       "stations_used": 1,
-      "pm25": 34.0,
-      "pm10": 147.0,
-      "updated": "2026-12-08T22:15:00Z"
+      "pm25": 1.0,
+      "pm10": 69.0,
+      "updated": "2026-12-09T10:15:00Z"
     },
     "Amaravati|secretariat": {
       "station": "Secretariat, Amaravati - APPCB",
       "stations_used": 1,
-      "pm25": 62.0,
-      "pm10": 144.0,
-      "updated": "2026-12-08T22:30:00Z"
+      "pm25": 28.0,
+      "pm10": 80.0,
+      "updated": "2026-12-09T10:30:00Z"
     },
     "Amaravati|mangalagiri": {
       "station": "Rajiv Gandhi Park, Vijayawada - APPCB",
       "stations_used": 1,
-      "pm25": 58.8,
-      "pm10": 98.0,
-      "updated": "2026-12-08T22:30:00Z"
+      "pm25": 53.1,
+      "pm10": 88.6,
+      "updated": "2026-12-09T10:30:00Z"
     },
     "Amaravati|undavalli": {
       "station": "Rajiv Gandhi Park, Vijayawada - APPCB",
       "stations_used": 1,
-      "pm25": 58.8,
-      "pm10": 98.0,
-      "updated": "2026-12-08T22:30:00Z"
+      "pm25": 53.1,
+      "pm10": 88.6,
+      "updated": "2026-12-09T10:30:00Z"
     },
     "Amritsar|golden temple": {
       "station": "Golden Temple, Amritsar - PPCB",
       "stations_used": 1,
-      "pm25": 57.2,
-      "pm10": 137.2,
-      "updated": "2026-12-08T22:15:00Z"
+      "pm25": 81.2,
+      "pm10": 194.8,
+      "updated": "2026-12-09T10:15:00Z"
     },
     "Amritsar|lawrence road": {
       "station": "Golden Temple, Amritsar - PPCB",
       "stations_used": 1,
-      "pm25": 57.2,
-      "pm10": 137.2,
-      "updated": "2026-12-08T22:15:00Z"
+      "pm25": 81.2,
+      "pm10": 194.8,
+      "updated": "2026-12-09T10:15:00Z"
     },
     "Amritsar|chheharta": {
       "station": "Golden Temple, Amritsar - PPCB",
       "stations_used": 1,
-      "pm25": 57.2,
-      "pm10": 137.2,
-      "updated": "2026-12-08T22:15:00Z"
+      "pm25": 81.2,
+      "pm10": 194.8,
+      "updated": "2026-12-09T10:15:00Z"
     },
     "Bengaluru|peenya": {
-      "station": "Peenya, Bengaluru - CPCB",
+      "station": "Shivapura_Peenya, Bengaluru - KSPCB",
       "stations_used": 1,
-      "pm25": 43.2,
-      "pm10": 106.9,
-      "updated": "2026-12-08T03:15:00Z"
+      "pm25": 46.7,
+      "pm10": 105.5,
+      "updated": "2026-12-09T10:30:00Z"
     },
     "Bengaluru|hombegowda nagar": {
       "station": "Hombegowda Nagar, Bengaluru - KSPCB",
       "stations_used": 1,
       "pm25": 83.0,
-      "pm10": 107.0,
-      "updated": "2026-12-08T22:15:00Z"
+      "pm10": 140.0,
+      "updated": "2026-12-09T02:45:00Z"
     },
     "Bengaluru|bwssb kadabesanahalli": {
       "station": "BTM Layout, Bengaluru - CPCB",
       "stations_used": 1,
-      "pm25": 42.0,
-      "pm10": 84.2,
-      "updated": "2026-12-08T22:15:00Z"
+      "pm25": 36.9,
+      "pm10": 67.4,
+      "updated": "2026-12-09T10:15:00Z"
     },
     "Bengaluru|city railway station": {
       "station": "Bapuji Nagar, Bengaluru - KSPCB",
       "stations_used": 1,
-      "pm25": 34.0,
-      "pm10": 85.0,
-      "updated": "2026-12-08T22:15:00Z"
+      "pm25": 23.0,
+      "pm10": 58.0,
+      "updated": "2026-12-09T10:15:00Z"
     },
     "Bengaluru|sanegurava halli": {
       "station": "Bapuji Nagar, Bengaluru - KSPCB",
       "stations_used": 1,
-      "pm25": 34.0,
-      "pm10": 85.0,
-      "updated": "2026-12-08T22:15:00Z"
+      "pm25": 23.0,
+      "pm10": 58.0,
+      "updated": "2026-12-09T10:15:00Z"
     },
     "Bengaluru|btm layout": {
       "station": "BTM Layout, Bengaluru - CPCB",
       "stations_used": 1,
-      "pm25": 42.0,
-      "pm10": 84.2,
-      "updated": "2026-12-08T22:15:00Z"
+      "pm25": 36.9,
+      "pm10": 67.4,
+      "updated": "2026-12-09T10:15:00Z"
     },
     "Bengaluru|bapuji nagar": {
       "station": "Bapuji Nagar, Bengaluru - KSPCB",
       "stations_used": 1,
-      "pm25": 34.0,
-      "pm10": 85.0,
-      "updated": "2026-12-08T22:15:00Z"
+      "pm25": 23.0,
+      "pm10": 58.0,
+      "updated": "2026-12-09T10:15:00Z"
     },
     "Bengaluru|hebbal": {
-      "station": "Bapuji Nagar, Bengaluru - KSPCB",
+      "station": "Shivapura_Peenya, Bengaluru - KSPCB",
       "stations_used": 1,
-      "pm25": 34.0,
-      "pm10": 85.0,
-      "updated": "2026-12-08T22:15:00Z"
+      "pm25": 46.7,
+      "pm10": 105.5,
+      "updated": "2026-12-09T10:30:00Z"
     },
     "Bengaluru|rvce-mailasandra": {
       "station": "Bapuji Nagar, Bengaluru - KSPCB",
       "stations_used": 1,
-      "pm25": 34.0,
-      "pm10": 85.0,
-      "updated": "2026-12-08T22:15:00Z"
+      "pm25": 23.0,
+      "pm10": 58.0,
+      "updated": "2026-12-09T10:15:00Z"
     },
     "Bengaluru|kasturi nagar": {
       "station": "Hombegowda Nagar, Bengaluru - KSPCB",
       "stations_used": 1,
       "pm25": 83.0,
-      "pm10": 107.0,
-      "updated": "2026-12-08T22:15:00Z"
+      "pm10": 140.0,
+      "updated": "2026-12-09T02:45:00Z"
     },
     "Bengaluru|shivapura_peenya": {
-      "station": "Peenya, Bengaluru - CPCB",
+      "station": "Shivapura_Peenya, Bengaluru - KSPCB",
       "stations_used": 1,
-      "pm25": 43.2,
-      "pm10": 106.9,
-      "updated": "2026-12-08T03:15:00Z"
+      "pm25": 46.7,
+      "pm10": 105.5,
+      "updated": "2026-12-09T10:30:00Z"
     },
     "Bengaluru|jayanagar 5th block": {
       "station": "BTM Layout, Bengaluru - CPCB",
       "stations_used": 1,
-      "pm25": 42.0,
-      "pm10": 84.2,
-      "updated": "2026-12-08T22:15:00Z"
+      "pm25": 36.9,
+      "pm10": 67.4,
+      "updated": "2026-12-09T10:15:00Z"
     },
     "Bengaluru|silk board": {
       "station": "BTM Layout, Bengaluru - CPCB",
       "stations_used": 1,
-      "pm25": 42.0,
-      "pm10": 84.2,
-      "updated": "2026-12-08T22:15:00Z"
+      "pm25": 36.9,
+      "pm10": 67.4,
+      "updated": "2026-12-09T10:15:00Z"
     },
     "Bengaluru|indiranagar": {
       "station": "Hombegowda Nagar, Bengaluru - KSPCB",
       "stations_used": 1,
       "pm25": 83.0,
-      "pm10": 107.0,
-      "updated": "2026-12-08T22:15:00Z"
+      "pm10": 140.0,
+      "updated": "2026-12-09T02:45:00Z"
     },
     "Bhopal|t t nagar": {
       "station": "T T Nagar, Bhopal - MPPCB",
       "stations_used": 1,
-      "pm25": 69.0,
-      "pm10": 129.0,
-      "updated": "2026-12-08T22:30:00Z"
+      "pm25": 42.0,
+      "pm10": 88.0,
+      "updated": "2026-12-09T10:30:00Z"
     },
     "Bhopal|paryavaran parisar": {
       "station": "Paryavaran Parisar, Bhopal - MPPCB",
       "stations_used": 1,
-      "pm25": 73.0,
-      "pm10": 133.0,
-      "updated": "2026-12-08T22:15:00Z"
+      "pm25": 28.0,
+      "pm10": 58.0,
+      "updated": "2026-12-09T10:00:00Z"
     },
     "Bhopal|idgah hills": {
       "station": "Idgah Hills, Bhopal - MPPCB",
       "stations_used": 1,
-      "pm25": 49.0,
-      "pm10": 104.0,
-      "updated": "2026-12-08T22:00:00Z"
+      "pm25": 47.0,
+      "pm10": 107.0,
+      "updated": "2026-12-09T09:45:00Z"
     },
     "Bhopal|mp nagar": {
       "station": "Paryavaran Parisar, Bhopal - MPPCB",
       "stations_used": 1,
-      "pm25": 73.0,
-      "pm10": 133.0,
-      "updated": "2026-12-08T22:15:00Z"
+      "pm25": 28.0,
+      "pm10": 58.0,
+      "updated": "2026-12-09T10:00:00Z"
     },
     "Bhopal|bairagarh": {
       "station": "Idgah Hills, Bhopal - MPPCB",
       "stations_used": 1,
-      "pm25": 49.0,
-      "pm10": 104.0,
-      "updated": "2026-12-08T22:00:00Z"
+      "pm25": 47.0,
+      "pm10": 107.0,
+      "updated": "2026-12-09T09:45:00Z"
     },
     "Bhopal|misrod": {
       "station": "Paryavaran Parisar, Bhopal - MPPCB",
       "stations_used": 1,
-      "pm25": 73.0,
-      "pm10": 133.0,
-      "updated": "2026-12-08T22:15:00Z"
+      "pm25": 28.0,
+      "pm10": 58.0,
+      "updated": "2026-12-09T10:00:00Z"
     },
     "Bhopal|kolar": {
       "station": "Paryavaran Parisar, Bhopal - MPPCB",
       "stations_used": 1,
-      "pm25": 73.0,
-      "pm10": 133.0,
-      "updated": "2026-12-08T22:15:00Z"
+      "pm25": 28.0,
+      "pm10": 58.0,
+      "updated": "2026-12-09T10:00:00Z"
     },
     "Chandigarh|sector-25": {
       "station": "Sector-25, Chandigarh - CPCC",
       "stations_used": 1,
-      "pm25": 27.2,
-      "pm10": 46.9,
-      "updated": "2026-12-08T22:15:00Z"
+      "pm25": 21.3,
+      "pm10": 47.0,
+      "updated": "2026-12-09T10:15:00Z"
     },
     "Chandigarh|sector 22": {
       "station": "Sector 22, Chandigarh - CPCC",
       "stations_used": 1,
-      "pm25": 39.0,
-      "pm10": 51.0,
-      "updated": "2026-12-08T22:15:00Z"
+      "pm25": 22.0,
+      "pm10": 35.0,
+      "updated": "2026-12-09T10:15:00Z"
     },
     "Chandigarh|sector-53": {
       "station": "Sector 22, Chandigarh - CPCC",
       "stations_used": 1,
-      "pm25": 39.0,
-      "pm10": 51.0,
-      "updated": "2026-12-08T22:15:00Z"
+      "pm25": 22.0,
+      "pm10": 35.0,
+      "updated": "2026-12-09T10:15:00Z"
     },
     "Chandigarh|sector 35": {
       "station": "Sector 22, Chandigarh - CPCC",
       "stations_used": 1,
-      "pm25": 39.0,
-      "pm10": 51.0,
-      "updated": "2026-12-08T22:15:00Z"
+      "pm25": 22.0,
+      "pm10": 35.0,
+      "updated": "2026-12-09T10:15:00Z"
     },
     "Chandigarh|manimajra": {
       "station": "Sector-6, Panchkula - HSPCB",
       "stations_used": 1,
-      "pm25": 55.1,
+      "pm25": 36.9,
       "pm10": null,
-      "updated": "2026-12-08T22:30:00Z"
+      "updated": "2026-12-09T10:30:00Z"
     },
     "Chandigarh|sector 26": {
       "station": "Sector 22, Chandigarh - CPCC",
       "stations_used": 1,
-      "pm25": 39.0,
-      "pm10": 51.0,
-      "updated": "2026-12-08T22:15:00Z"
+      "pm25": 22.0,
+      "pm10": 35.0,
+      "updated": "2026-12-09T10:15:00Z"
     },
     "Chennai|velachery res. area": {
       "station": "Velachery Res. Area, Chennai - CPCB",
       "stations_used": 1,
       "pm25": 34.2,
       "pm10": 97.0,
-      "updated": "2026-12-08T22:30:00Z"
+      "updated": "2026-12-09T10:30:00Z"
     },
     "Chennai|manali village": {
       "station": "Manali Village, Chennai - TNPCB",
       "stations_used": 1,
-      "pm25": 56.0,
-      "pm10": 91.6,
-      "updated": "2026-12-08T21:00:00Z"
+      "pm25": 38.7,
+      "pm10": 67.1,
+      "updated": "2026-12-09T10:00:00Z"
     },
     "Chennai|manali": {
       "station": "Manali, Chennai - CPCB",
       "stations_used": 1,
-      "pm25": 22.1,
-      "pm10": 129.7,
-      "updated": "2026-12-08T22:00:00Z"
+      "pm25": 37.7,
+      "pm10": 103.9,
+      "updated": "2026-12-09T10:00:00Z"
     },
     "Chennai|arumbakkam": {
       "station": "Arumbakkam, Chennai - TNPCB",
       "stations_used": 1,
-      "pm25": 62.0,
-      "pm10": 112.0,
-      "updated": "2026-12-08T22:15:00Z"
+      "pm25": 56.0,
+      "pm10": 90.0,
+      "updated": "2026-12-09T10:15:00Z"
     },
     "Chennai|perungudi": {
       "station": "Velachery Res. Area, Chennai - CPCB",
       "stations_used": 1,
       "pm25": 34.2,
       "pm10": 97.0,
-      "updated": "2026-12-08T22:30:00Z"
+      "updated": "2026-12-09T10:30:00Z"
     },
     "Chennai|royapuram": {
       "station": "Royapuram, Chennai - TNPCB",
       "stations_used": 1,
-      "pm25": 36.3,
-      "pm10": 49.9,
-      "updated": "2026-12-08T22:30:00Z"
+      "pm25": 43.7,
+      "pm10": 71.6,
+      "updated": "2026-12-09T10:30:00Z"
     },
     "Chennai|kodungaiyur": {
       "station": "Royapuram, Chennai - TNPCB",
       "stations_used": 1,
-      "pm25": 36.3,
-      "pm10": 49.9,
-      "updated": "2026-12-08T22:30:00Z"
+      "pm25": 43.7,
+      "pm10": 71.6,
+      "updated": "2026-12-09T10:30:00Z"
     },
     "Chennai|gandhi nagar_ennore": {
       "station": "Manali, Chennai - CPCB",
       "stations_used": 1,
-      "pm25": 22.1,
-      "pm10": 129.7,
-      "updated": "2026-12-08T22:00:00Z"
+      "pm25": 37.7,
+      "pm10": 103.9,
+      "updated": "2026-12-09T10:00:00Z"
     },
     "Chennai|t. nagar": {
       "station": "Velachery Res. Area, Chennai - CPCB",
       "stations_used": 1,
       "pm25": 34.2,
       "pm10": 97.0,
-      "updated": "2026-12-08T22:30:00Z"
+      "updated": "2026-12-09T10:30:00Z"
     },
     "Chennai|adyar": {
       "station": "Velachery Res. Area, Chennai - CPCB",
       "stations_used": 1,
       "pm25": 34.2,
       "pm10": 97.0,
-      "updated": "2026-12-08T22:30:00Z"
+      "updated": "2026-12-09T10:30:00Z"
     },
     "Chennai|mylapore": {
       "station": "Velachery Res. Area, Chennai - CPCB",
       "stations_used": 1,
       "pm25": 34.2,
       "pm10": 97.0,
-      "updated": "2026-12-08T22:30:00Z"
+      "updated": "2026-12-09T10:30:00Z"
     },
     "Chennai|anna nagar": {
       "station": "Arumbakkam, Chennai - TNPCB",
       "stations_used": 1,
-      "pm25": 62.0,
-      "pm10": 112.0,
-      "updated": "2026-12-08T22:15:00Z"
+      "pm25": 56.0,
+      "pm10": 90.0,
+      "updated": "2026-12-09T10:15:00Z"
     },
     "Chennai|guindy": {
       "station": "Velachery Res. Area, Chennai - CPCB",
       "stations_used": 1,
       "pm25": 34.2,
       "pm10": 97.0,
-      "updated": "2026-12-08T22:30:00Z"
+      "updated": "2026-12-09T10:30:00Z"
     },
     "Coimbatore|sidco kurichi": {
       "station": "SIDCO Kurichi, Coimbatore - TNPCB",
       "stations_used": 1,
-      "pm25": 62.0,
-      "pm10": 63.0,
-      "updated": "2026-12-08T21:45:00Z"
+      "pm25": 18.6,
+      "pm10": 35.4,
+      "updated": "2026-12-09T10:15:00Z"
     },
     "Coimbatore|psg college of arts and science": {
       "station": "SIDCO Kurichi, Coimbatore - TNPCB",
       "stations_used": 1,
-      "pm25": 62.0,
-      "pm10": 63.0,
-      "updated": "2026-12-08T21:45:00Z"
+      "pm25": 18.6,
+      "pm10": 35.4,
+      "updated": "2026-12-09T10:15:00Z"
     },
     "Coimbatore|r.s. puram": {
       "station": "SIDCO Kurichi, Coimbatore - TNPCB",
       "stations_used": 1,
-      "pm25": 62.0,
-      "pm10": 63.0,
-      "updated": "2026-12-08T21:45:00Z"
+      "pm25": 18.6,
+      "pm10": 35.4,
+      "updated": "2026-12-09T10:15:00Z"
     },
     "Coimbatore|gandhipuram": {
       "station": "SIDCO Kurichi, Coimbatore - TNPCB",
       "stations_used": 1,
-      "pm25": 62.0,
-      "pm10": 63.0,
-      "updated": "2026-12-08T21:45:00Z"
+      "pm25": 18.6,
+      "pm10": 35.4,
+      "updated": "2026-12-09T10:15:00Z"
     },
     "Coimbatore|peelamedu": {
       "station": "SIDCO Kurichi, Coimbatore - TNPCB",
       "stations_used": 1,
-      "pm25": 62.0,
-      "pm10": 63.0,
-      "updated": "2026-12-08T21:45:00Z"
+      "pm25": 18.6,
+      "pm10": 35.4,
+      "updated": "2026-12-09T10:15:00Z"
     },
     "Coimbatore|saibaba colony": {
       "station": "SIDCO Kurichi, Coimbatore - TNPCB",
       "stations_used": 1,
-      "pm25": 62.0,
-      "pm10": 63.0,
-      "updated": "2026-12-08T21:45:00Z"
+      "pm25": 18.6,
+      "pm10": 35.4,
+      "updated": "2026-12-09T10:15:00Z"
     },
     "Coimbatore|singanallur": {
       "station": "SIDCO Kurichi, Coimbatore - TNPCB",
       "stations_used": 1,
-      "pm25": 62.0,
-      "pm10": 63.0,
-      "updated": "2026-12-08T21:45:00Z"
+      "pm25": 18.6,
+      "pm10": 35.4,
+      "updated": "2026-12-09T10:15:00Z"
     },
     "Coimbatore|race course": {
       "station": "SIDCO Kurichi, Coimbatore - TNPCB",
       "stations_used": 1,
-      "pm25": 62.0,
-      "pm10": 63.0,
-      "updated": "2026-12-08T21:45:00Z"
+      "pm25": 18.6,
+      "pm10": 35.4,
+      "updated": "2026-12-09T10:15:00Z"
     },
     "Coimbatore|vadavalli": {
       "station": "SIDCO Kurichi, Coimbatore - TNPCB",
       "stations_used": 1,
-      "pm25": 62.0,
-      "pm10": 63.0,
-      "updated": "2026-12-08T21:45:00Z"
+      "pm25": 18.6,
+      "pm10": 35.4,
+      "updated": "2026-12-09T10:15:00Z"
     },
     "Coimbatore|saravanampatti": {
       "station": "SIDCO Kurichi, Coimbatore - TNPCB",
       "stations_used": 1,
-      "pm25": 62.0,
-      "pm10": 63.0,
-      "updated": "2026-12-08T21:45:00Z"
+      "pm25": 18.6,
+      "pm10": 35.4,
+      "updated": "2026-12-09T10:15:00Z"
     },
     "Delhi|najafgarh": {
       "station": "NSIT Dwarka, Delhi - CPCB",
       "stations_used": 1,
-      "pm25": 52.4,
-      "pm10": 147.1,
-      "updated": "2026-12-08T22:15:00Z"
+      "pm25": 51.5,
+      "pm10": 82.8,
+      "updated": "2026-12-09T10:15:00Z"
     },
     "Delhi|vivek vihar": {
       "station": "Vivek Vihar, Delhi - DPCC",
       "stations_used": 1,
-      "pm25": 78.0,
-      "pm10": 84.0,
-      "updated": "2026-12-08T22:00:00Z"
+      "pm25": 46.0,
+      "pm10": 90.0,
+      "updated": "2026-12-09T10:30:00Z"
     },
     "Delhi|narela": {
       "station": "Narela, Delhi - DPCC",
       "stations_used": 1,
-      "pm25": 201.0,
-      "pm10": 269.0,
-      "updated": "2026-12-08T22:30:00Z"
+      "pm25": 36.0,
+      "pm10": 102.0,
+      "updated": "2026-12-09T10:30:00Z"
     },
     "Delhi|aya nagar": {
       "station": "Aya Nagar, New Delhi - IMD",
       "stations_used": 1,
-      "pm25": 88.6,
-      "pm10": 112.9,
-      "updated": "2026-12-08T21:45:00Z"
+      "pm25": 55.2,
+      "pm10": 113.0,
+      "updated": "2026-12-09T09:45:00Z"
     },
     "Delhi|punjabi bagh": {
       "station": "Chandni Chowk, Delhi - IITM",
       "stations_used": 1,
-      "pm25": 100.9,
-      "pm10": 130.2,
-      "updated": "2026-12-08T21:45:00Z"
+      "pm25": 74.4,
+      "pm10": 179.0,
+      "updated": "2026-12-09T09:45:00Z"
     },
     "Delhi|okhla phase-2": {
       "station": "Chandni Chowk, Delhi - IITM",
       "stations_used": 1,
-      "pm25": 100.9,
-      "pm10": 130.2,
-      "updated": "2026-12-08T21:45:00Z"
+      "pm25": 74.4,
+      "pm10": 179.0,
+      "updated": "2026-12-09T09:45:00Z"
     },
     "Delhi|dwarka-sector 8": {
       "station": "NSIT Dwarka, Delhi - CPCB",
       "stations_used": 1,
-      "pm25": 52.4,
-      "pm10": 147.1,
-      "updated": "2026-12-08T22:15:00Z"
+      "pm25": 51.5,
+      "pm10": 82.8,
+      "updated": "2026-12-09T10:15:00Z"
     },
     "Delhi|new moti bagh": {
       "station": "Chandni Chowk, Delhi - IITM",
       "stations_used": 1,
-      "pm25": 100.9,
-      "pm10": 130.2,
-      "updated": "2026-12-08T21:45:00Z"
+      "pm25": 74.4,
+      "pm10": 179.0,
+      "updated": "2026-12-09T09:45:00Z"
     },
     "Delhi|burari crossing": {
       "station": "Chandni Chowk, Delhi - IITM",
       "stations_used": 1,
-      "pm25": 100.9,
-      "pm10": 130.2,
-      "updated": "2026-12-08T21:45:00Z"
+      "pm25": 74.4,
+      "pm10": 179.0,
+      "updated": "2026-12-09T09:45:00Z"
     },
     "Delhi|dtu": {
       "station": "Narela, Delhi - DPCC",
       "stations_used": 1,
-      "pm25": 201.0,
-      "pm10": 269.0,
-      "updated": "2026-12-08T22:30:00Z"
+      "pm25": 36.0,
+      "pm10": 102.0,
+      "updated": "2026-12-09T10:30:00Z"
     },
     "Delhi|chandni chowk": {
       "station": "Chandni Chowk, Delhi - IITM",
       "stations_used": 1,
-      "pm25": 100.9,
-      "pm10": 130.2,
-      "updated": "2026-12-08T21:45:00Z"
+      "pm25": 74.4,
+      "pm10": 179.0,
+      "updated": "2026-12-09T09:45:00Z"
     },
     "Delhi|bawana": {
       "station": "Narela, Delhi - DPCC",
       "stations_used": 1,
-      "pm25": 201.0,
-      "pm10": 269.0,
-      "updated": "2026-12-08T22:30:00Z"
+      "pm25": 36.0,
+      "pm10": 102.0,
+      "updated": "2026-12-09T10:30:00Z"
     },
     "Delhi|patparganj": {
       "station": "Vivek Vihar, Delhi - DPCC",
       "stations_used": 1,
-      "pm25": 78.0,
-      "pm10": 84.0,
-      "updated": "2026-12-08T22:00:00Z"
+      "pm25": 46.0,
+      "pm10": 90.0,
+      "updated": "2026-12-09T10:30:00Z"
     },
     "Delhi|pusa": {
       "station": "Chandni Chowk, Delhi - IITM",
       "stations_used": 1,
-      "pm25": 100.9,
-      "pm10": 130.2,
-      "updated": "2026-12-08T21:45:00Z"
+      "pm25": 74.4,
+      "pm10": 179.0,
+      "updated": "2026-12-09T09:45:00Z"
     },
     "Delhi|nsit dwarka": {
       "station": "NSIT Dwarka, Delhi - CPCB",
       "stations_used": 1,
-      "pm25": 52.4,
-      "pm10": 147.1,
-      "updated": "2026-12-08T22:15:00Z"
+      "pm25": 51.5,
+      "pm10": 82.8,
+      "updated": "2026-12-09T10:15:00Z"
     },
     "Guwahati|railway colony": {
       "station": "Railway Colony, Guwahati - APCB",
       "stations_used": 1,
-      "pm25": 60.0,
-      "pm10": 86.0,
-      "updated": "2026-12-08T22:30:00Z"
+      "pm25": 86.0,
+      "pm10": 114.0,
+      "updated": "2026-12-09T10:30:00Z"
     },
     "Guwahati|pan bazaar": {
       "station": "Pan Bazaar, Guwahati - APCB",
       "stations_used": 1,
-      "pm25": 6.9,
-      "pm10": 12.4,
-      "updated": "2026-12-08T22:00:00Z"
+      "pm25": 40.1,
+      "pm10": 71.7,
+      "updated": "2026-12-09T09:45:00Z"
     },
     "Guwahati|iitg": {
       "station": "IITG, Guwahati - PCBA",
       "stations_used": 1,
-      "pm25": 10.0,
-      "pm10": 11.6,
-      "updated": "2026-12-08T22:15:00Z"
+      "pm25": 21.1,
+      "pm10": 23.8,
+      "updated": "2026-12-09T10:15:00Z"
     },
     "Guwahati|lgbi airport": {
       "station": "LGBI Airport, Guwahati - PCBA",
       "stations_used": 1,
-      "pm25": 55.0,
+      "pm25": 56.0,
       "pm10": 68.0,
-      "updated": "2026-12-08T22:00:00Z"
+      "updated": "2026-12-09T09:45:00Z"
     },
     "Guwahati|dispur": {
       "station": "Railway Colony, Guwahati - APCB",
       "stations_used": 1,
-      "pm25": 60.0,
-      "pm10": 86.0,
-      "updated": "2026-12-08T22:30:00Z"
+      "pm25": 86.0,
+      "pm10": 114.0,
+      "updated": "2026-12-09T10:30:00Z"
     },
     "Guwahati|beltola": {
       "station": "Railway Colony, Guwahati - APCB",
       "stations_used": 1,
-      "pm25": 60.0,
-      "pm10": 86.0,
-      "updated": "2026-12-08T22:30:00Z"
+      "pm25": 86.0,
+      "pm10": 114.0,
+      "updated": "2026-12-09T10:30:00Z"
     },
     "Guwahati|maligaon": {
       "station": "IITG, Guwahati - PCBA",
       "stations_used": 1,
-      "pm25": 10.0,
-      "pm10": 11.6,
-      "updated": "2026-12-08T22:15:00Z"
+      "pm25": 21.1,
+      "pm10": 23.8,
+      "updated": "2026-12-09T10:15:00Z"
     },
     "Hyderabad|icrisat patancheru": {
       "station": "ICRISAT Patancheru, Hyderabad - TSPCB",
       "stations_used": 1,
-      "pm25": 49.0,
-      "pm10": 86.0,
-      "updated": "2026-12-08T22:15:00Z"
+      "pm25": 26.0,
+      "pm10": 52.0,
+      "updated": "2026-12-09T10:15:00Z"
     },
     "Hyderabad|bollaram industrial area": {
       "station": "Bollaram Industrial Area, Hyderabad - TSPCB",
       "stations_used": 1,
-      "pm25": 47.0,
-      "pm10": 116.0,
-      "updated": "2026-12-08T13:15:00Z"
+      "pm25": 26.0,
+      "pm10": 66.0,
+      "updated": "2026-12-09T10:15:00Z"
     },
     "Hyderabad|ida pashamylaram": {
       "station": "ICRISAT Patancheru, Hyderabad - TSPCB",
       "stations_used": 1,
-      "pm25": 49.0,
-      "pm10": 86.0,
-      "updated": "2026-12-08T22:15:00Z"
+      "pm25": 26.0,
+      "pm10": 52.0,
+      "updated": "2026-12-09T10:15:00Z"
     },
     "Hyderabad|sanathnagar": {
       "station": "Sanathnagar, Hyderabad - TSPCB",
       "stations_used": 1,
       "pm25": 1.0,
       "pm10": null,
-      "updated": "2026-12-08T12:30:00Z"
+      "updated": "2026-12-09T10:30:00Z"
     },
     "Hyderabad|zoo park": {
       "station": "Zoo Park, Hyderabad - TSPCB",
       "stations_used": 1,
-      "pm25": 28.0,
-      "pm10": 48.0,
-      "updated": "2026-12-08T22:30:00Z"
+      "pm25": 32.0,
+      "pm10": 57.0,
+      "updated": "2026-12-09T10:30:00Z"
     },
     "Hyderabad|new malakpet": {
       "station": "Zoo Park, Hyderabad - TSPCB",
       "stations_used": 1,
-      "pm25": 28.0,
-      "pm10": 48.0,
-      "updated": "2026-12-08T22:30:00Z"
+      "pm25": 32.0,
+      "pm10": 57.0,
+      "updated": "2026-12-09T10:30:00Z"
     },
     "Hyderabad|ecil kapra": {
       "station": "Somajiguda, Hyderabad - TSPCB",
       "stations_used": 1,
-      "pm25": 30.3,
-      "pm10": 59.1,
-      "updated": "2026-12-08T22:15:00Z"
+      "pm25": 46.0,
+      "pm10": 62.7,
+      "updated": "2026-12-09T10:15:00Z"
     },
     "Hyderabad|somajiguda": {
       "station": "Somajiguda, Hyderabad - TSPCB",
       "stations_used": 1,
-      "pm25": 30.3,
-      "pm10": 59.1,
-      "updated": "2026-12-08T22:15:00Z"
+      "pm25": 46.0,
+      "pm10": 62.7,
+      "updated": "2026-12-09T10:15:00Z"
     },
     "Hyderabad|kompally municipal office": {
       "station": "Sanathnagar, Hyderabad - TSPCB",
       "stations_used": 1,
       "pm25": 1.0,
       "pm10": null,
-      "updated": "2026-12-08T12:30:00Z"
+      "updated": "2026-12-09T10:30:00Z"
     },
     "Hyderabad|nacharam_tsiic iala": {
       "station": "Somajiguda, Hyderabad - TSPCB",
       "stations_used": 1,
-      "pm25": 30.3,
-      "pm10": 59.1,
-      "updated": "2026-12-08T22:15:00Z"
+      "pm25": 46.0,
+      "pm10": 62.7,
+      "updated": "2026-12-09T10:15:00Z"
     },
     "Hyderabad|ramachandrapuram": {
       "station": "ICRISAT Patancheru, Hyderabad - TSPCB",
       "stations_used": 1,
-      "pm25": 49.0,
-      "pm10": 86.0,
-      "updated": "2026-12-08T22:15:00Z"
+      "pm25": 26.0,
+      "pm10": 52.0,
+      "updated": "2026-12-09T10:15:00Z"
     },
     "Hyderabad|kokapet": {
       "station": "Sanathnagar, Hyderabad - TSPCB",
       "stations_used": 1,
       "pm25": 1.0,
       "pm10": null,
-      "updated": "2026-12-08T12:30:00Z"
+      "updated": "2026-12-09T10:30:00Z"
     },
     "Hyderabad|central university": {
       "station": "ICRISAT Patancheru, Hyderabad - TSPCB",
       "stations_used": 1,
-      "pm25": 49.0,
-      "pm10": 86.0,
-      "updated": "2026-12-08T22:15:00Z"
+      "pm25": 26.0,
+      "pm10": 52.0,
+      "updated": "2026-12-09T10:15:00Z"
     },
     "Hyderabad|banjara hills": {
       "station": "Somajiguda, Hyderabad - TSPCB",
       "stations_used": 1,
-      "pm25": 30.3,
-      "pm10": 59.1,
-      "updated": "2026-12-08T22:15:00Z"
+      "pm25": 46.0,
+      "pm10": 62.7,
+      "updated": "2026-12-09T10:15:00Z"
     },
     "Jaipur|police commissionerate": {
       "station": "Police Commissionerate, Jaipur - RSPCB",
       "stations_used": 1,
-      "pm25": 61.6,
-      "pm10": 108.5,
-      "updated": "2026-12-08T22:15:00Z"
+      "pm25": 65.3,
+      "pm10": 127.0,
+      "updated": "2026-12-09T10:00:00Z"
     },
     "Jaipur|adarsh nagar": {
       "station": "Adarsh Nagar, Jaipur - RSPCB",
       "stations_used": 1,
-      "pm25": 70.0,
-      "pm10": 103.8,
-      "updated": "2026-12-08T22:00:00Z"
+      "pm25": 40.4,
+      "pm10": 134.2,
+      "updated": "2026-12-09T10:00:00Z"
     },
     "Jaipur|shastri nagar": {
       "station": "Shastri Nagar, Jaipur - RSPCB",
       "stations_used": 1,
-      "pm25": 45.3,
-      "pm10": 81.1,
-      "updated": "2026-12-08T22:15:00Z"
+      "pm25": 70.5,
+      "pm10": 122.2,
+      "updated": "2026-12-09T10:15:00Z"
     },
     "Jaipur|mansarovar sector-12": {
       "station": "Mansarovar Sector-12, Jaipur - RSPCB",
       "stations_used": 1,
       "pm25": 35.0,
-      "pm10": 83.0,
-      "updated": "2026-12-08T22:00:00Z"
+      "pm10": 102.0,
+      "updated": "2026-12-09T10:00:00Z"
     },
     "Jaipur|sector-2 murlipura": {
       "station": "Sector-2 Murlipura, Jaipur - RSPCB",
       "stations_used": 1,
-      "pm25": 64.0,
-      "pm10": 194.0,
-      "updated": "2026-12-08T22:15:00Z"
+      "pm25": 44.0,
+      "pm10": 133.0,
+      "updated": "2026-12-09T10:15:00Z"
     },
     "Jaipur|riico sitapura": {
       "station": "Mansarovar Sector-12, Jaipur - RSPCB",
       "stations_used": 1,
       "pm25": 35.0,
-      "pm10": 83.0,
-      "updated": "2026-12-08T22:00:00Z"
+      "pm10": 102.0,
+      "updated": "2026-12-09T10:00:00Z"
     },
     "Jaipur|vaishali nagar": {
       "station": "Shastri Nagar, Jaipur - RSPCB",
       "stations_used": 1,
-      "pm25": 45.3,
-      "pm10": 81.1,
-      "updated": "2026-12-08T22:15:00Z"
+      "pm25": 70.5,
+      "pm10": 122.2,
+      "updated": "2026-12-09T10:15:00Z"
     },
     "Jaipur|mansarovar": {
       "station": "Mansarovar Sector-12, Jaipur - RSPCB",
       "stations_used": 1,
       "pm25": 35.0,
-      "pm10": 83.0,
-      "updated": "2026-12-08T22:00:00Z"
+      "pm10": 102.0,
+      "updated": "2026-12-09T10:00:00Z"
     },
     "Jaipur|bani park": {
       "station": "Police Commissionerate, Jaipur - RSPCB",
       "stations_used": 1,
-      "pm25": 61.6,
-      "pm10": 108.5,
-      "updated": "2026-12-08T22:15:00Z"
+      "pm25": 65.3,
+      "pm10": 127.0,
+      "updated": "2026-12-09T10:00:00Z"
     },
     "Jaipur|jhotwara": {
       "station": "Sector-2 Murlipura, Jaipur - RSPCB",
       "stations_used": 1,
-      "pm25": 64.0,
-      "pm10": 194.0,
-      "updated": "2026-12-08T22:15:00Z"
+      "pm25": 44.0,
+      "pm10": 133.0,
+      "updated": "2026-12-09T10:15:00Z"
     },
     "Kochi|vyttila": {
       "station": "Ambalamugal ",
       "stations_used": 1,
-      "pm25": 80.7,
+      "pm25": 50.5,
       "pm10": null,
-      "updated": "2026-12-09T00:00:00Z"
+      "updated": "2026-12-09T11:00:00Z"
     },
     "Kochi|kacheripady, ernakulam": {
       "station": "Udyogamandal, Eloor - Kerala PCB",
       "stations_used": 1,
-      "pm25": 32.5,
-      "pm10": 61.8,
-      "updated": "2026-12-08T22:15:00Z"
+      "pm25": 34.1,
+      "pm10": 71.4,
+      "updated": "2026-12-09T10:15:00Z"
     },
     "Kochi|fort kochi": {
       "station": "Udyogamandal, Eloor - Kerala PCB",
       "stations_used": 1,
-      "pm25": 32.5,
-      "pm10": 61.8,
-      "updated": "2026-12-08T22:15:00Z"
+      "pm25": 34.1,
+      "pm10": 71.4,
+      "updated": "2026-12-09T10:15:00Z"
     },
     "Kochi|kakkanad": {
       "station": "Ambalamugal ",
       "stations_used": 1,
-      "pm25": 80.7,
+      "pm25": 50.5,
       "pm10": null,
-      "updated": "2026-12-09T00:00:00Z"
+      "updated": "2026-12-09T11:00:00Z"
     },
     "Kochi|edappally": {
       "station": "Udyogamandal, Eloor - Kerala PCB",
       "stations_used": 1,
-      "pm25": 32.5,
-      "pm10": 61.8,
-      "updated": "2026-12-08T22:15:00Z"
+      "pm25": 34.1,
+      "pm10": 71.4,
+      "updated": "2026-12-09T10:15:00Z"
     },
     "Kochi|aluva": {
       "station": "Udyogamandal, Eloor - Kerala PCB",
       "stations_used": 1,
-      "pm25": 32.5,
-      "pm10": 61.8,
-      "updated": "2026-12-08T22:15:00Z"
+      "pm25": 34.1,
+      "pm10": 71.4,
+      "updated": "2026-12-09T10:15:00Z"
     },
     "Kochi|mattancherry": {
       "station": "Ambalamugal ",
       "stations_used": 1,
-      "pm25": 80.7,
+      "pm25": 50.5,
       "pm10": null,
-      "updated": "2026-12-09T00:00:00Z"
+      "updated": "2026-12-09T11:00:00Z"
     },
     "Kochi|palarivattom": {
       "station": "Udyogamandal, Eloor - Kerala PCB",
       "stations_used": 1,
-      "pm25": 32.5,
-      "pm10": 61.8,
-      "updated": "2026-12-08T22:15:00Z"
+      "pm25": 34.1,
+      "pm10": 71.4,
+      "updated": "2026-12-09T10:15:00Z"
     },
     "Kolkata|rabindra bharati university": {
       "station": "Rabindra Bharati University, Kolkata - WBPCB",
       "stations_used": 1,
-      "pm25": 51.2,
-      "pm10": 99.5,
-      "updated": "2026-12-08T22:15:00Z"
+      "pm25": 24.1,
+      "pm10": 55.5,
+      "updated": "2026-12-09T10:00:00Z"
     },
     "Kolkata|victoria": {
       "station": "Victoria, Kolkata - WBPCB",
       "stations_used": 1,
-      "pm25": 76.5,
-      "pm10": 138.8,
-      "updated": "2026-12-08T22:15:00Z"
+      "pm25": 43.4,
+      "pm10": 86.8,
+      "updated": "2026-12-09T10:15:00Z"
     },
     "Kolkata|fort william": {
       "station": "Fort William, Kolkata - WBPCB",
       "stations_used": 1,
-      "pm25": 88.2,
-      "pm10": 180.6,
-      "updated": "2026-12-08T21:45:00Z"
+      "pm25": 41.7,
+      "pm10": 78.8,
+      "updated": "2026-12-09T09:45:00Z"
     },
     "Kolkata|jadavpur": {
       "station": "Jadavpur, Kolkata - WBPCB",
       "stations_used": 1,
-      "pm25": 59.8,
-      "pm10": 118.0,
-      "updated": "2026-12-08T21:45:00Z"
+      "pm25": 42.2,
+      "pm10": 80.3,
+      "updated": "2026-12-09T09:45:00Z"
     },
     "Kolkata|rabindra sarobar": {
       "station": "Rabindra Sarobar, Kolkata - WBPCB",
       "stations_used": 1,
-      "pm25": 54.3,
-      "pm10": 85.1,
-      "updated": "2026-12-08T22:15:00Z"
+      "pm25": 31.6,
+      "pm10": 72.3,
+      "updated": "2026-12-09T10:00:00Z"
     },
     "Kolkata|bidhannagar": {
       "station": "Rabindra Bharati University, Kolkata - WBPCB",
       "stations_used": 1,
-      "pm25": 51.2,
-      "pm10": 99.5,
-      "updated": "2026-12-08T22:15:00Z"
+      "pm25": 24.1,
+      "pm10": 55.5,
+      "updated": "2026-12-09T10:00:00Z"
     },
     "Kolkata|ballygunge": {
       "station": "Victoria, Kolkata - WBPCB",
       "stations_used": 1,
-      "pm25": 76.5,
-      "pm10": 138.8,
-      "updated": "2026-12-08T22:15:00Z"
+      "pm25": 43.4,
+      "pm10": 86.8,
+      "updated": "2026-12-09T10:15:00Z"
     },
     "Kolkata|howrah": {
       "station": "Fort William, Kolkata - WBPCB",
       "stations_used": 1,
-      "pm25": 88.2,
-      "pm10": 180.6,
-      "updated": "2026-12-08T21:45:00Z"
+      "pm25": 41.7,
+      "pm10": 78.8,
+      "updated": "2026-12-09T09:45:00Z"
     },
     "Kolkata|behala": {
       "station": "Rabindra Sarobar, Kolkata - WBPCB",
       "stations_used": 1,
-      "pm25": 54.3,
-      "pm10": 85.1,
-      "updated": "2026-12-08T22:15:00Z"
+      "pm25": 31.6,
+      "pm10": 72.3,
+      "updated": "2026-12-09T10:00:00Z"
     },
     "Kolkata|alipore": {
       "station": "Victoria, Kolkata - WBPCB",
       "stations_used": 1,
-      "pm25": 76.5,
-      "pm10": 138.8,
-      "updated": "2026-12-08T22:15:00Z"
+      "pm25": 43.4,
+      "pm10": 86.8,
+      "updated": "2026-12-09T10:15:00Z"
     },
     "Lucknow|kendriya vidyalaya": {
       "station": "Central School, Lucknow - CPCB",
       "stations_used": 1,
-      "pm25": 45.1,
-      "pm10": 93.2,
-      "updated": "2026-12-08T22:15:00Z"
+      "pm25": 89.4,
+      "pm10": 150.2,
+      "updated": "2026-12-09T09:00:00Z"
     },
     "Lucknow|lalbagh": {
       "station": "Lalbagh, Lucknow - CPCB",
       "stations_used": 1,
-      "pm25": 102.2,
-      "pm10": 145.3,
-      "updated": "2026-12-08T22:00:00Z"
+      "pm25": 69.2,
+      "pm10": 125.2,
+      "updated": "2026-12-09T05:30:00Z"
     },
     "Lucknow|talkatora district industries center": {
       "station": "Talkatora District Industries Center, Lucknow - CPCB",
       "stations_used": 1,
-      "pm25": 27.0,
-      "pm10": 88.6,
-      "updated": "2026-12-08T22:15:00Z"
+      "pm25": 29.7,
+      "pm10": 52.6,
+      "updated": "2026-12-09T10:15:00Z"
     },
     "Lucknow|nishant ganj": {
       "station": "Central School, Lucknow - CPCB",
       "stations_used": 1,
-      "pm25": 45.1,
-      "pm10": 93.2,
-      "updated": "2026-12-08T22:15:00Z"
+      "pm25": 89.4,
+      "pm10": 150.2,
+      "updated": "2026-12-09T09:00:00Z"
     },
     "Lucknow|gomti nagar": {
       "station": "Gomti Nagar, Lucknow - UPPCB",
       "stations_used": 1,
-      "pm25": 31.0,
-      "pm10": 47.0,
-      "updated": "2026-12-08T22:15:00Z"
+      "pm25": 22.0,
+      "pm10": 35.0,
+      "updated": "2026-12-09T10:15:00Z"
     },
     "Lucknow|b r ambedkar university": {
       "station": "B R Ambedkar University, Lucknow - UPPCB",
       "stations_used": 1,
-      "pm25": 24.8,
-      "pm10": 47.3,
-      "updated": "2026-12-08T22:15:00Z"
+      "pm25": 9.2,
+      "pm10": 17.6,
+      "updated": "2026-12-09T10:15:00Z"
     },
     "Lucknow|kukrail picnic spot-1": {
       "station": "Gomti Nagar, Lucknow - UPPCB",
       "stations_used": 1,
-      "pm25": 31.0,
-      "pm10": 47.0,
-      "updated": "2026-12-08T22:15:00Z"
+      "pm25": 22.0,
+      "pm10": 35.0,
+      "updated": "2026-12-09T10:15:00Z"
     },
     "Lucknow|aliganj": {
       "station": "Central School, Lucknow - CPCB",
       "stations_used": 1,
-      "pm25": 45.1,
-      "pm10": 93.2,
-      "updated": "2026-12-08T22:15:00Z"
+      "pm25": 89.4,
+      "pm10": 150.2,
+      "updated": "2026-12-09T09:00:00Z"
     },
     "Lucknow|chowk": {
       "station": "Talkatora District Industries Center, Lucknow - CPCB",
       "stations_used": 1,
-      "pm25": 27.0,
-      "pm10": 88.6,
-      "updated": "2026-12-08T22:15:00Z"
+      "pm25": 29.7,
+      "pm10": 52.6,
+      "updated": "2026-12-09T10:15:00Z"
     },
     "Lucknow|alambagh": {
       "station": "Talkatora District Industries Center, Lucknow - CPCB",
       "stations_used": 1,
-      "pm25": 27.0,
-      "pm10": 88.6,
-      "updated": "2026-12-08T22:15:00Z"
+      "pm25": 29.7,
+      "pm10": 52.6,
+      "updated": "2026-12-09T10:15:00Z"
     },
     "Mumbai|navy nagar-colaba": {
       "station": "Colaba, Mumbai - MPCB",
       "stations_used": 1,
-      "pm25": 75.5,
-      "pm10": 190.2,
-      "updated": "2026-12-08T22:00:00Z"
+      "pm25": 50.6,
+      "pm10": 130.3,
+      "updated": "2026-12-09T10:15:00Z"
     },
     "Mumbai|powai": {
       "station": "Powai, Mumbai - MPCB",
       "stations_used": 1,
-      "pm25": 35.5,
-      "pm10": 97.7,
-      "updated": "2026-12-08T22:30:00Z"
+      "pm25": 48.7,
+      "pm10": 128.5,
+      "updated": "2026-12-09T10:30:00Z"
     },
     "Mumbai|kandivali west": {
       "station": "Kandivali West, Mumbai - BMC",
       "stations_used": 1,
-      "pm25": 81.0,
-      "pm10": 118.0,
-      "updated": "2026-12-08T22:15:00Z"
+      "pm25": 59.4,
+      "pm10": 107.3,
+      "updated": "2026-12-09T10:15:00Z"
     },
     "Mumbai|sewri": {
       "station": "Sewri, Mumbai - BMC",
       "stations_used": 1,
-      "pm25": 76.5,
-      "pm10": 106.9,
-      "updated": "2026-12-08T22:15:00Z"
+      "pm25": 79.2,
+      "pm10": 108.6,
+      "updated": "2026-12-09T10:15:00Z"
     },
     "Mumbai|vile parle west": {
-      "station": "Powai, Mumbai - MPCB",
+      "station": "Mumbai",
       "stations_used": 1,
-      "pm25": 35.5,
-      "pm10": 97.7,
-      "updated": "2026-12-08T22:30:00Z"
+      "pm25": 99.0,
+      "pm10": null,
+      "updated": "2026-12-09T10:30:00Z"
     },
     "Mumbai|deonar": {
-      "station": "Sewri, Mumbai - BMC",
+      "station": "Mumbai",
       "stations_used": 1,
-      "pm25": 76.5,
-      "pm10": 106.9,
-      "updated": "2026-12-08T22:15:00Z"
+      "pm25": 99.0,
+      "pm10": null,
+      "updated": "2026-12-09T10:30:00Z"
     },
     "Mumbai|bandra kurla complex": {
-      "station": "Sewri, Mumbai - BMC",
+      "station": "Mumbai",
       "stations_used": 1,
-      "pm25": 76.5,
-      "pm10": 106.9,
-      "updated": "2026-12-08T22:15:00Z"
+      "pm25": 99.0,
+      "pm10": null,
+      "updated": "2026-12-09T10:30:00Z"
     },
     "Mumbai|kurla": {
-      "station": "Powai, Mumbai - MPCB",
+      "station": "Mumbai",
       "stations_used": 1,
-      "pm25": 35.5,
-      "pm10": 97.7,
-      "updated": "2026-12-08T22:30:00Z"
+      "pm25": 99.0,
+      "pm10": null,
+      "updated": "2026-12-09T10:30:00Z"
     },
     "Mumbai|mulund west": {
       "station": "Powai, Mumbai - MPCB",
       "stations_used": 1,
-      "pm25": 35.5,
-      "pm10": 97.7,
-      "updated": "2026-12-08T22:30:00Z"
+      "pm25": 48.7,
+      "pm10": 128.5,
+      "updated": "2026-12-09T10:30:00Z"
     },
     "Mumbai|worli": {
       "station": "Sewri, Mumbai - BMC",
       "stations_used": 1,
-      "pm25": 76.5,
-      "pm10": 106.9,
-      "updated": "2026-12-08T22:15:00Z"
+      "pm25": 79.2,
+      "pm10": 108.6,
+      "updated": "2026-12-09T10:15:00Z"
     },
     "Mumbai|kandivali east": {
       "station": "Kandivali West, Mumbai - BMC",
       "stations_used": 1,
-      "pm25": 81.0,
-      "pm10": 118.0,
-      "updated": "2026-12-08T22:15:00Z"
+      "pm25": 59.4,
+      "pm10": 107.3,
+      "updated": "2026-12-09T10:15:00Z"
     },
     "Mumbai|mazgaon": {
       "station": "Sewri, Mumbai - BMC",
       "stations_used": 1,
-      "pm25": 76.5,
-      "pm10": 106.9,
-      "updated": "2026-12-08T22:15:00Z"
+      "pm25": 79.2,
+      "pm10": 108.6,
+      "updated": "2026-12-09T10:15:00Z"
     },
     "Mumbai|ghatkopar": {
-      "station": "Powai, Mumbai - MPCB",
+      "station": "Mumbai",
       "stations_used": 1,
-      "pm25": 35.5,
-      "pm10": 97.7,
-      "updated": "2026-12-08T22:30:00Z"
+      "pm25": 99.0,
+      "pm10": null,
+      "updated": "2026-12-09T10:30:00Z"
     },
     "Mumbai|chembur": {
-      "station": "Sewri, Mumbai - BMC",
+      "station": "Mumbai",
       "stations_used": 1,
-      "pm25": 76.5,
-      "pm10": 106.9,
-      "updated": "2026-12-08T22:15:00Z"
+      "pm25": 99.0,
+      "pm10": null,
+      "updated": "2026-12-09T10:30:00Z"
     },
     "Patna|muradpur": {
       "station": "Muradpur, Patna - BSPCB",
       "stations_used": 1,
-      "pm25": 73.0,
-      "pm10": 148.6,
-      "updated": "2026-12-08T22:15:00Z"
+      "pm25": 45.5,
+      "pm10": 78.9,
+      "updated": "2026-12-09T10:15:00Z"
     },
     "Patna|igsc planetarium complex": {
       "station": "Muradpur, Patna - BSPCB",
       "stations_used": 1,
-      "pm25": 73.0,
-      "pm10": 148.6,
-      "updated": "2026-12-08T22:15:00Z"
+      "pm25": 45.5,
+      "pm10": 78.9,
+      "updated": "2026-12-09T10:15:00Z"
     },
     "Patna|rajbansi nagar": {
       "station": "Rajbansi Nagar, Patna - BSPCB",
       "stations_used": 1,
-      "pm25": 65.8,
-      "pm10": 258.4,
-      "updated": "2026-12-08T22:30:00Z"
+      "pm25": 18.6,
+      "pm10": 89.0,
+      "updated": "2026-12-09T10:15:00Z"
     },
     "Patna|samanpura": {
       "station": "Samanpura, Patna - BSPCB",
       "stations_used": 1,
-      "pm25": 91.2,
-      "pm10": 179.2,
-      "updated": "2026-12-08T22:15:00Z"
+      "pm25": 59.7,
+      "pm10": 97.8,
+      "updated": "2026-12-09T10:30:00Z"
     },
     "Patna|govt. high school shikarpur": {
       "station": "Govt. High School Shikarpur, Patna - BSPCB",
       "stations_used": 1,
-      "pm25": 55.6,
-      "pm10": 215.9,
-      "updated": "2026-12-08T22:15:00Z"
+      "pm25": 54.8,
+      "pm10": 211.6,
+      "updated": "2026-12-09T10:15:00Z"
     },
     "Patna|drm office danapur": {
       "station": "Samanpura, Patna - BSPCB",
       "stations_used": 1,
-      "pm25": 91.2,
-      "pm10": 179.2,
-      "updated": "2026-12-08T22:15:00Z"
+      "pm25": 59.7,
+      "pm10": 97.8,
+      "updated": "2026-12-09T10:30:00Z"
     },
     "Patna|kankarbagh": {
-      "station": "Muradpur, Patna - BSPCB",
+      "station": "IGSC Planetarium Complex, Patna - BSPCB",
       "stations_used": 1,
-      "pm25": 73.0,
-      "pm10": 148.6,
-      "updated": "2026-12-08T22:15:00Z"
+      "pm25": 14.0,
+      "pm10": null,
+      "updated": "2026-12-09T10:15:00Z"
     },
     "Shillong|lumpyngngad": {
       "station": "Lumpyngngad, Shillong - Meghalaya PCB",
       "stations_used": 1,
-      "pm25": 91.0,
-      "pm10": 69.0,
-      "updated": "2026-12-08T11:30:00Z"
+      "pm25": 28.0,
+      "pm10": 31.0,
+      "updated": "2026-12-09T02:45:00Z"
     },
     "Shillong|jn stadium": {
-      "station": "Lumpyngngad, Shillong - Meghalaya PCB",
+      "station": "JN Stadium, Shillong - Meghalaya PCB",
       "stations_used": 1,
-      "pm25": 91.0,
-      "pm10": 69.0,
-      "updated": "2026-12-08T11:30:00Z"
+      "pm25": 48.4,
+      "pm10": 65.2,
+      "updated": "2026-12-09T05:15:00Z"
     },
     "Shillong|mawlai": {
-      "station": "Lumpyngngad, Shillong - Meghalaya PCB",
+      "station": "JN Stadium, Shillong - Meghalaya PCB",
       "stations_used": 1,
-      "pm25": 91.0,
-      "pm10": 69.0,
-      "updated": "2026-12-08T11:30:00Z"
+      "pm25": 48.4,
+      "pm10": 65.2,
+      "updated": "2026-12-09T05:15:00Z"
     },
     "Shillong|laban": {
       "station": "Lumpyngngad, Shillong - Meghalaya PCB",
       "stations_used": 1,
-      "pm25": 91.0,
-      "pm10": 69.0,
-      "updated": "2026-12-08T11:30:00Z"
+      "pm25": 28.0,
+      "pm10": 31.0,
+      "updated": "2026-12-09T02:45:00Z"
     },
     "Thiruvananthapuram|kariavattom": {
       "station": "Kariavattom, Thiruvananthapuram - Kerala PCB",
       "stations_used": 1,
-      "pm25": 20.4,
-      "pm10": 68.9,
-      "updated": "2026-12-08T22:00:00Z"
+      "pm25": 20.1,
+      "pm10": 67.0,
+      "updated": "2026-12-09T10:00:00Z"
     },
     "Thiruvananthapuram|plammoodu": {
       "station": "Plammoodu, Thiruvananthapuram - Kerala PCB",
       "stations_used": 1,
-      "pm25": 18.0,
-      "pm10": 60.0,
-      "updated": "2026-12-08T22:30:00Z"
+      "pm25": 20.0,
+      "pm10": 66.0,
+      "updated": "2026-12-09T10:30:00Z"
     },
     "Thiruvananthapuram|kowdiar": {
       "station": "Plammoodu, Thiruvananthapuram - Kerala PCB",
       "stations_used": 1,
-      "pm25": 18.0,
-      "pm10": 60.0,
-      "updated": "2026-12-08T22:30:00Z"
+      "pm25": 20.0,
+      "pm10": 66.0,
+      "updated": "2026-12-09T10:30:00Z"
     },
     "Thiruvananthapuram|palayam": {
       "station": "Plammoodu, Thiruvananthapuram - Kerala PCB",
       "stations_used": 1,
-      "pm25": 18.0,
-      "pm10": 60.0,
-      "updated": "2026-12-08T22:30:00Z"
+      "pm25": 20.0,
+      "pm10": 66.0,
+      "updated": "2026-12-09T10:30:00Z"
     },
     "Thiruvananthapuram|nemom": {
       "station": "Plammoodu, Thiruvananthapuram - Kerala PCB",
       "stations_used": 1,
-      "pm25": 18.0,
-      "pm10": 60.0,
-      "updated": "2026-12-08T22:30:00Z"
+      "pm25": 20.0,
+      "pm10": 66.0,
+      "updated": "2026-12-09T10:30:00Z"
     },
     "Thiruvananthapuram|sreekaryam": {
       "station": "Kariavattom, Thiruvananthapuram - Kerala PCB",
       "stations_used": 1,
-      "pm25": 20.4,
-      "pm10": 68.9,
-      "updated": "2026-12-08T22:00:00Z"
+      "pm25": 20.1,
+      "pm10": 67.0,
+      "updated": "2026-12-09T10:00:00Z"
     },
     "Visakhapatnam|gvm corporation": {
       "station": "GVM Corporation, Visakhapatnam - APPCB",
       "stations_used": 1,
-      "pm25": 130.0,
-      "pm10": 399.0,
-      "updated": "2026-12-08T22:15:00Z"
+      "pm25": 75.0,
+      "pm10": 136.0,
+      "updated": "2026-12-09T10:15:00Z"
     },
     "Visakhapatnam|mvp colony": {
       "station": "GVM Corporation, Visakhapatnam - APPCB",
       "stations_used": 1,
-      "pm25": 130.0,
-      "pm10": 399.0,
-      "updated": "2026-12-08T22:15:00Z"
+      "pm25": 75.0,
+      "pm10": 136.0,
+      "updated": "2026-12-09T10:15:00Z"
     },
     "Visakhapatnam|gajuwaka": {
       "station": "GVM Corporation, Visakhapatnam - APPCB",
       "stations_used": 1,
-      "pm25": 130.0,
-      "pm10": 399.0,
-      "updated": "2026-12-08T22:15:00Z"
+      "pm25": 75.0,
+      "pm10": 136.0,
+      "updated": "2026-12-09T10:15:00Z"
     },
     "Visakhapatnam|rushikonda": {
       "station": "GVM Corporation, Visakhapatnam - APPCB",
       "stations_used": 1,
-      "pm25": 130.0,
-      "pm10": 399.0,
-      "updated": "2026-12-08T22:15:00Z"
+      "pm25": 75.0,
+      "pm10": 136.0,
+      "updated": "2026-12-09T10:15:00Z"
     },
     "Visakhapatnam|siripuram": {
       "station": "GVM Corporation, Visakhapatnam - APPCB",
       "stations_used": 1,
-      "pm25": 130.0,
-      "pm10": 399.0,
-      "updated": "2026-12-08T22:15:00Z"
+      "pm25": 75.0,
+      "pm10": 136.0,
+      "updated": "2026-12-09T10:15:00Z"
     },
     "Visakhapatnam|maddilapalem": {
       "station": "GVM Corporation, Visakhapatnam - APPCB",
       "stations_used": 1,
-      "pm25": 130.0,
-      "pm10": 399.0,
-      "updated": "2026-12-08T22:15:00Z"
+      "pm25": 75.0,
+      "pm10": 136.0,
+      "updated": "2026-12-09T10:15:00Z"
     },
     "Itanagar|naharlagun": {
       "station": "Naharlagun, Naharlagun - APSPCB",
       "stations_used": 1,
-      "pm25": 31.3,
-      "pm10": 54.0,
-      "updated": "2026-12-08T22:15:00Z"
+      "pm25": 1.2,
+      "pm10": 64.0,
+      "updated": "2026-12-09T09:45:00Z"
     },
     "Itanagar|ganga market": {
       "station": "Naharlagun, Naharlagun - APSPCB",
       "stations_used": 1,
-      "pm25": 31.3,
-      "pm10": 54.0,
-      "updated": "2026-12-08T22:15:00Z"
+      "pm25": 1.2,
+      "pm10": 64.0,
+      "updated": "2026-12-09T09:45:00Z"
     },
     "Raipur|aiims": {
       "station": "AIIMS, Raipur - CECB",
       "stations_used": 1,
-      "pm25": 24.7,
-      "pm10": 56.7,
-      "updated": "2026-12-08T21:45:00Z"
+      "pm25": 21.1,
+      "pm10": 48.2,
+      "updated": "2026-12-09T10:00:00Z"
     },
     "Raipur|siltara phase-ii": {
       "station": "Siltara Phase-II, Raipur - CECB",
       "stations_used": 1,
-      "pm25": 51.8,
-      "pm10": 135.1,
-      "updated": "2026-12-08T22:00:00Z"
+      "pm25": null,
+      "pm10": 184.0,
+      "updated": "2026-12-09T05:30:00Z"
     },
     "Raipur|krishak nagar": {
       "station": "Krishak Nagar, Raipur - CECB",
       "stations_used": 1,
-      "pm25": 10.5,
-      "pm10": 74.3,
-      "updated": "2026-12-08T08:45:00Z"
+      "pm25": 13.2,
+      "pm10": 78.4,
+      "updated": "2026-12-09T06:00:00Z"
     },
     "Raipur|bhatagaon new isbt": {
       "station": "Bhatagaon New ISBT, Raipur - CECB",
       "stations_used": 1,
-      "pm25": 16.0,
-      "pm10": 46.9,
-      "updated": "2026-12-08T22:00:00Z"
+      "pm25": 18.7,
+      "pm10": 76.6,
+      "updated": "2026-12-09T10:00:00Z"
     },
     "Gandhinagar|sector-10": {
       "station": "Sector-10, Gandhinagar - GPCB",
       "stations_used": 1,
-      "pm25": 56.1,
-      "pm10": 125.9,
-      "updated": "2026-12-08T22:30:00Z"
+      "pm25": 34.5,
+      "pm10": 66.7,
+      "updated": "2026-12-09T10:30:00Z"
     },
     "Gandhinagar|iiphg lekawada": {
       "station": "IIPHG Lekawada, Gandhinagar - IITM",
       "stations_used": 1,
-      "pm25": 38.9,
-      "pm10": 100.5,
-      "updated": "2026-12-08T22:15:00Z"
+      "pm25": 30.9,
+      "pm10": 73.7,
+      "updated": "2026-12-09T10:15:00Z"
     },
     "Gandhinagar|gift city": {
       "station": "GIFT City, Gandhinagar - IITM",
       "stations_used": 1,
-      "pm25": 54.6,
-      "pm10": 98.0,
-      "updated": "2026-12-08T22:15:00Z"
+      "pm25": 48.9,
+      "pm10": 94.0,
+      "updated": "2026-12-09T10:15:00Z"
     },
     "Kohima|pwd juction": {
       "station": "PWD Juction, Kohima - NPCB",
       "stations_used": 1,
-      "pm25": 37.0,
-      "pm10": 56.5,
-      "updated": "2026-12-08T22:15:00Z"
+      "pm25": 53.3,
+      "pm10": 80.0,
+      "updated": "2026-12-09T10:00:00Z"
     },
     "Bhubaneswar|lingraj mandir": {
       "station": "Lingraj Mandir, Bhubaneswar - OSPCB",
       "stations_used": 1,
-      "pm25": 49.0,
-      "pm10": 72.0,
-      "updated": "2026-12-08T22:00:00Z"
+      "pm25": 31.0,
+      "pm10": 55.0,
+      "updated": "2026-12-09T10:00:00Z"
     },
     "Bhubaneswar|patia": {
       "station": "Patia, Bhubaneswar - OSPCB",
       "stations_used": 1,
-      "pm25": 20.0,
-      "pm10": 52.0,
-      "updated": "2026-12-08T22:15:00Z"
+      "pm25": 23.0,
+      "pm10": 54.0,
+      "updated": "2026-12-09T10:00:00Z"
     },
     "Gangtok|zero point gici": {
       "station": "Zero Point GICI, Gangtok - SSPCB",
       "stations_used": 1,
-      "pm25": 55.5,
-      "pm10": 106.5,
-      "updated": "2026-12-08T22:30:00Z"
+      "pm25": 89.6,
+      "pm10": 136.4,
+      "updated": "2026-12-09T10:15:00Z"
     },
     "Agartala|kunjaban": {
       "station": "Bardowali, Agartala - Tripura SPCB",
       "stations_used": 1,
-      "pm25": 49.6,
-      "pm10": 140.8,
-      "updated": "2026-12-08T22:00:00Z"
+      "pm25": 25.2,
+      "pm10": 131.9,
+      "updated": "2026-12-09T10:00:00Z"
     },
     "Agartala|bardowali": {
       "station": "Bardowali, Agartala - Tripura SPCB",
       "stations_used": 1,
-      "pm25": 49.6,
-      "pm10": 140.8,
-      "updated": "2026-12-08T22:00:00Z"
+      "pm25": 25.2,
+      "pm10": 131.9,
+      "updated": "2026-12-09T10:00:00Z"
     },
     "Dehradun|doon university": {
       "station": "Doon University, Dehradun - UKPCB",
       "stations_used": 1,
-      "pm25": 34.6,
-      "pm10": 51.2,
-      "updated": "2026-12-08T22:00:00Z"
+      "pm25": 14.9,
+      "pm10": 47.2,
+      "updated": "2026-12-09T10:00:00Z"
     },
     "Daman|nani daman": {
       "station": "Phase-1 GIDC, Vapi - GPCB",
       "stations_used": 1,
-      "pm25": 57.8,
-      "pm10": 104.0,
-      "updated": "2026-12-08T22:30:00Z"
+      "pm25": 41.6,
+      "pm10": 88.0,
+      "updated": "2026-12-09T10:30:00Z"
     },
     "Daman|moti daman": {
       "station": "Phase-1 GIDC, Vapi - GPCB",
       "stations_used": 1,
-      "pm25": 57.8,
-      "pm10": 104.0,
-      "updated": "2026-12-08T22:30:00Z"
+      "pm25": 41.6,
+      "pm10": 88.0,
+      "updated": "2026-12-09T10:30:00Z"
     },
     "Srinagar|rajbagh": {
       "station": "Rajbagh, Srinagar - JKSPCB",
       "stations_used": 1,
-      "pm25": 21.1,
-      "pm10": 56.2,
-      "updated": "2026-12-08T22:15:00Z"
+      "pm25": 19.9,
+      "pm10": 53.0,
+      "updated": "2026-12-09T10:15:00Z"
     },
     "Leh|chubi": {
       "station": "Leh, Ladakh",
       "stations_used": 1,
-      "pm25": 9.8,
+      "pm25": 13.1,
       "pm10": null,
-      "updated": "2026-12-09T00:00:00Z"
+      "updated": "2026-12-09T11:00:00Z"
     },
     "Puducherry|jawahar nagar": {
       "station": "Jawahar Nagar, Puducherry - PPCC",
       "stations_used": 1,
-      "pm25": 84.0,
-      "pm10": 102.0,
-      "updated": "2026-12-08T22:15:00Z"
+      "pm25": 40.0,
+      "pm10": 48.0,
+      "updated": "2026-12-09T10:15:00Z"
     },
     "Kanpur|nehru nagar": {
       "station": "Nehru Nagar, Kanpur - UPPCB",
       "stations_used": 1,
-      "pm25": 31.0,
-      "pm10": 47.0,
-      "updated": "2026-12-08T22:30:00Z"
+      "pm25": 18.0,
+      "pm10": 27.0,
+      "updated": "2026-12-09T10:30:00Z"
     },
     "Kanpur|iitk": {
       "station": "NSI Kalyanpur, Kanpur - UPPCB",
       "stations_used": 1,
-      "pm25": 21.4,
-      "pm10": 75.6,
-      "updated": "2026-12-08T22:30:00Z"
+      "pm25": 1.7,
+      "pm10": 59.0,
+      "updated": "2026-12-09T10:30:00Z"
     },
     "Kanpur|nsi kalyanpur": {
       "station": "NSI Kalyanpur, Kanpur - UPPCB",
       "stations_used": 1,
-      "pm25": 21.4,
-      "pm10": 75.6,
-      "updated": "2026-12-08T22:30:00Z"
+      "pm25": 1.7,
+      "pm10": 59.0,
+      "updated": "2026-12-09T10:30:00Z"
     },
     "Kanpur|fti kidwai nagar": {
       "station": "FTI Kidwai Nagar, Kanpur - UPPCB",
       "stations_used": 1,
-      "pm25": 56.9,
-      "pm10": 175.4,
-      "updated": "2026-12-08T16:15:00Z"
+      "pm25": 13.5,
+      "pm10": 41.6,
+      "updated": "2026-12-09T06:30:00Z"
     },
     "Noida|sector-1": {
       "station": "Sector-1, Noida - UPPCB",
       "stations_used": 1,
-      "pm25": 38.0,
-      "pm10": 76.0,
-      "updated": "2026-12-08T22:30:00Z"
+      "pm25": 26.0,
+      "pm10": 68.0,
+      "updated": "2026-12-09T10:30:00Z"
     },
     "Noida|sector": {
       "station": "Sector - 125, Noida, UP - UPPCB",
       "stations_used": 1,
-      "pm25": 58.0,
-      "pm10": 72.0,
-      "updated": "2026-12-08T22:30:00Z"
+      "pm25": 50.0,
+      "pm10": 62.0,
+      "updated": "2026-12-09T10:30:00Z"
     },
     "Noida|knowledge park": {
       "station": "Knowledge Park - III, Greater Noida - UPPCB",
       "stations_used": 1,
-      "pm25": 38.0,
-      "pm10": 67.0,
-      "updated": "2026-12-08T22:15:00Z"
+      "pm25": 26.0,
+      "pm10": 87.0,
+      "updated": "2026-12-09T10:15:00Z"
     },
     "Noida|sector-116": {
       "station": "Sector-116, Noida - UPPCB",
       "stations_used": 1,
-      "pm25": 33.0,
-      "pm10": 42.0,
-      "updated": "2026-12-08T22:30:00Z"
+      "pm25": 28.0,
+      "pm10": 36.0,
+      "updated": "2026-12-09T10:30:00Z"
     },
     "Ghaziabad|vasundhara": {
       "station": "Vasundhara, Ghaziabad - UPPCB",
       "stations_used": 1,
-      "pm25": 47.0,
-      "pm10": 60.0,
-      "updated": "2026-12-08T22:15:00Z"
+      "pm25": 25.0,
+      "pm10": 61.0,
+      "updated": "2026-12-09T10:30:00Z"
     },
     "Ghaziabad|sanjay nagar": {
       "station": "Sanjay Nagar, Ghaziabad - UPPCB",
       "stations_used": 1,
-      "pm25": 34.0,
-      "pm10": 53.0,
-      "updated": "2026-12-08T22:30:00Z"
+      "pm25": 16.0,
+      "pm10": 62.0,
+      "updated": "2026-12-09T10:30:00Z"
     },
     "Ghaziabad|indirapuram": {
       "station": "Indirapuram, Ghaziabad - UPPCB",
       "stations_used": 1,
-      "pm25": 37.0,
-      "pm10": 92.0,
-      "updated": "2026-12-08T22:15:00Z"
+      "pm25": 20.0,
+      "pm10": 74.0,
+      "updated": "2026-12-09T10:15:00Z"
     },
     "Ghaziabad|loni": {
       "station": "Loni, Ghaziabad - UPPCB",
       "stations_used": 1,
-      "pm25": 45.0,
-      "pm10": 68.0,
-      "updated": "2026-12-08T22:15:00Z"
+      "pm25": 33.0,
+      "pm10": 49.0,
+      "updated": "2026-12-09T10:15:00Z"
     },
     "Varanasi|iesd banaras hindu university": {
       "station": "IESD Banaras Hindu University, Varanasi - UPPCB",
       "stations_used": 1,
-      "pm25": 35.4,
-      "pm10": 99.6,
-      "updated": "2026-12-08T22:00:00Z"
+      "pm25": 19.5,
+      "pm10": 50.7,
+      "updated": "2026-12-09T10:00:00Z"
     },
     "Varanasi|ardhali bazar": {
       "station": "Ardhali Bazar, Varanasi - UPPCB",
       "stations_used": 1,
-      "pm25": 45.0,
-      "pm10": 115.0,
-      "updated": "2026-12-08T22:15:00Z"
+      "pm25": 27.0,
+      "pm10": 70.0,
+      "updated": "2026-12-09T10:15:00Z"
     },
     "Varanasi|bhelupur": {
       "station": "Bhelupur, Varanasi - UPPCB",
       "stations_used": 1,
-      "pm25": 27.5,
-      "pm10": 110.0,
-      "updated": "2026-12-08T22:15:00Z"
+      "pm25": 2.9,
+      "pm10": 11.5,
+      "updated": "2026-12-09T09:30:00Z"
     },
     "Varanasi|maldahiya": {
       "station": "Maldahiya, Varanasi - UPPCB",
       "stations_used": 1,
-      "pm25": 44.5,
-      "pm10": 87.1,
-      "updated": "2026-12-08T22:15:00Z"
+      "pm25": 16.9,
+      "pm10": 25.2,
+      "updated": "2026-12-09T10:15:00Z"
     },
     "Agra|sanjay palace": {
       "station": "Sanjay Palace, Agra - UPPCB",
       "stations_used": 1,
-      "pm25": 56.0,
-      "pm10": 78.0,
-      "updated": "2026-12-08T22:15:00Z"
+      "pm25": 23.0,
+      "pm10": 46.0,
+      "updated": "2026-12-09T10:30:00Z"
     },
     "Agra|shastripuram": {
       "station": "Shastripuram, Agra - UPPCB",
       "stations_used": 1,
-      "pm25": 28.6,
-      "pm10": 88.4,
-      "updated": "2026-12-08T22:15:00Z"
+      "pm25": 9.2,
+      "pm10": 26.3,
+      "updated": "2026-12-09T10:15:00Z"
     },
     "Agra|manoharpur": {
       "station": "Manoharpur, Agra - UPPCB",
       "stations_used": 1,
-      "pm25": 59.6,
-      "pm10": 128.7,
-      "updated": "2026-12-08T22:15:00Z"
+      "pm25": 34.8,
+      "pm10": 68.4,
+      "updated": "2026-12-09T09:15:00Z"
     },
     "Agra|sector-3b avas vikas colony": {
       "station": "Sector-3B Avas Vikas Colony, Agra - UPPCB",
       "stations_used": 1,
-      "pm25": 27.4,
-      "pm10": 93.0,
-      "updated": "2026-12-08T22:30:00Z"
+      "pm25": 20.2,
+      "pm10": 68.5,
+      "updated": "2026-12-09T10:30:00Z"
     },
     "Agra|rohta": {
       "station": "Rohta, Agra - UPPCB",
       "stations_used": 1,
-      "pm25": 32.3,
-      "pm10": 123.8,
-      "updated": "2026-12-08T22:30:00Z"
+      "pm25": 10.2,
+      "pm10": 62.7,
+      "updated": "2026-12-09T10:30:00Z"
     },
     "Agra|shahjahan garden": {
       "station": "Sanjay Palace, Agra - UPPCB",
       "stations_used": 1,
-      "pm25": 56.0,
-      "pm10": 78.0,
-      "updated": "2026-12-08T22:15:00Z"
+      "pm25": 23.0,
+      "pm10": 46.0,
+      "updated": "2026-12-09T10:30:00Z"
     },
     "Gaya|collectorate": {
       "station": "Collectorate, Gaya - BSPCB",
       "stations_used": 1,
-      "pm25": 32.0,
+      "pm25": 28.0,
       "pm10": null,
-      "updated": "2026-12-08T22:15:00Z"
+      "updated": "2026-12-09T10:15:00Z"
     },
     "Gaya|sfti kusdihra": {
       "station": "SFTI Kusdihra, Gaya - BSPCB",
       "stations_used": 1,
-      "pm25": 26.9,
-      "pm10": 67.2,
-      "updated": "2026-12-08T22:15:00Z"
+      "pm25": 40.4,
+      "pm10": 63.5,
+      "updated": "2026-12-09T10:30:00Z"
     },
     "Gaya|kareemganj": {
       "station": "Kareemganj, Gaya - BSPCB",
       "stations_used": 1,
-      "pm25": 20.0,
-      "pm10": 57.0,
-      "updated": "2026-12-08T22:00:00Z"
+      "pm25": 27.0,
+      "pm10": 76.0,
+      "updated": "2026-12-09T10:00:00Z"
     },
     "Muzaffarpur|muzaffarpur collectorate": {
       "station": "Muzaffarpur Collectorate, Muzaffarpur - BSPCB",
       "stations_used": 1,
-      "pm25": 55.0,
+      "pm25": 56.0,
       "pm10": null,
-      "updated": "2026-12-08T22:30:00Z"
+      "updated": "2026-12-09T10:30:00Z"
     },
     "Muzaffarpur|buddha colony": {
       "station": "Buddha Colony, Muzaffarpur - BSPCB",
       "stations_used": 1,
-      "pm25": 65.0,
-      "pm10": 103.3,
-      "updated": "2026-12-08T21:45:00Z"
+      "pm25": 56.8,
+      "pm10": 99.7,
+      "updated": "2026-12-09T08:45:00Z"
     },
     "Muzaffarpur|mit-daudpur kothi": {
       "station": "MIT-Daudpur Kothi, Muzaffarpur - BSPCB",
       "stations_used": 1,
-      "pm25": 46.0,
-      "pm10": 85.0,
-      "updated": "2026-12-08T22:00:00Z"
+      "pm25": 39.0,
+      "pm10": 87.0,
+      "updated": "2026-12-09T10:00:00Z"
     },
     "Dhanbad|sardar patel nagar": {
       "station": "Tata Stadium - Jorapokhar - JSPCB",
       "stations_used": 1,
-      "pm25": 44.0,
-      "pm10": 106.5,
-      "updated": "2026-12-08T22:30:00Z"
+      "pm25": 19.4,
+      "pm10": 49.3,
+      "updated": "2026-12-09T10:30:00Z"
     },
     "Dhanbad|kalakusuma": {
       "station": "Tata Stadium - Jorapokhar - JSPCB",
       "stations_used": 1,
-      "pm25": 44.0,
-      "pm10": 106.5,
-      "updated": "2026-12-08T22:30:00Z"
+      "pm25": 19.4,
+      "pm10": 49.3,
+      "updated": "2026-12-09T10:30:00Z"
     },
     "Cuttack|cda area": {
       "station": "CDA Area, Cuttack - OSPCB",
       "stations_used": 1,
-      "pm25": 23.0,
-      "pm10": 48.0,
-      "updated": "2026-12-08T21:45:00Z"
+      "pm25": 22.0,
+      "pm10": 44.0,
+      "updated": "2026-12-09T09:45:00Z"
     },
     "Bhilai|civic center": {
       "station": "32Bungalows, Bhilai - CECB",
       "stations_used": 1,
-      "pm25": 39.9,
-      "pm10": 67.7,
-      "updated": "2026-12-08T22:00:00Z"
+      "pm25": 28.9,
+      "pm10": 51.1,
+      "updated": "2026-12-09T10:00:00Z"
     },
     "Bhilai|hathkhoj": {
       "station": "Hathkhoj, Bhilai - CECB",
       "stations_used": 1,
-      "pm25": 55.9,
-      "pm10": 94.1,
-      "updated": "2026-12-08T22:00:00Z"
+      "pm25": 26.9,
+      "pm10": 41.8,
+      "updated": "2026-12-09T10:00:00Z"
     },
     "Bhilai|32bungalows": {
       "station": "32Bungalows, Bhilai - CECB",
       "stations_used": 1,
-      "pm25": 39.9,
-      "pm10": 67.7,
-      "updated": "2026-12-08T22:00:00Z"
+      "pm25": 28.9,
+      "pm10": 51.1,
+      "updated": "2026-12-09T10:00:00Z"
     },
     "Jodhpur|collectorate": {
       "station": "Collectorate, Jodhpur - RSPCB",
       "stations_used": 1,
-      "pm25": 32.8,
-      "pm10": 141.6,
-      "updated": "2026-12-08T22:00:00Z"
+      "pm25": 50.3,
+      "pm10": 134.0,
+      "updated": "2026-12-09T10:00:00Z"
     },
     "Jodhpur|samrat ashok udhyan": {
       "station": "Samrat Ashok Udhyan, Jodhpur - RSPCB",
       "stations_used": 1,
-      "pm25": 52.0,
-      "pm10": 115.0,
-      "updated": "2026-12-08T22:15:00Z"
+      "pm25": 28.0,
+      "pm10": 84.0,
+      "updated": "2026-12-09T10:15:00Z"
     },
     "Jodhpur|jhalamand": {
       "station": "Jhalamand, Jodhpur - RSPCB",
       "stations_used": 1,
-      "pm25": 79.0,
-      "pm10": 155.0,
-      "updated": "2026-12-08T22:00:00Z"
+      "pm25": 29.0,
+      "pm10": 83.0,
+      "updated": "2026-12-09T10:00:00Z"
     },
     "Jodhpur|digari kalan": {
       "station": "Digari Kalan, Jodhpur - RSPCB",
       "stations_used": 1,
-      "pm25": 106.0,
-      "pm10": 351.0,
-      "updated": "2026-12-08T21:45:00Z"
+      "pm25": 39.0,
+      "pm10": 109.0,
+      "updated": "2026-12-09T10:00:00Z"
     },
     "Jodhpur|mandor": {
       "station": "Mandor, Jodhpur - RSPCB",
       "stations_used": 1,
-      "pm25": 59.0,
-      "pm10": 107.0,
-      "updated": "2026-12-08T22:00:00Z"
+      "pm25": 46.0,
+      "pm10": 135.0,
+      "updated": "2026-12-09T10:00:00Z"
     },
     "Kota|shrinath puram": {
       "station": "Shrinath Puram, Kota - RSPCB",
       "stations_used": 1,
-      "pm25": 52.5,
-      "pm10": 151.4,
-      "updated": "2026-12-08T19:45:00Z"
+      "pm25": 45.9,
+      "pm10": 158.4,
+      "updated": "2026-12-09T08:00:00Z"
     },
     "Kota|nayapura": {
       "station": "Nayapura, Kota - RSPCB",
       "stations_used": 1,
-      "pm25": 68.0,
-      "pm10": 131.0,
-      "updated": "2026-12-08T22:00:00Z"
+      "pm25": 71.0,
+      "pm10": 109.0,
+      "updated": "2026-12-09T10:00:00Z"
     },
     "Kota|dhanmandi": {
       "station": "Dhanmandi, Kota - RSPCB",
       "stations_used": 1,
-      "pm25": 148.0,
-      "pm10": 179.0,
-      "updated": "2026-12-08T21:45:00Z"
+      "pm25": 37.0,
+      "pm10": 112.0,
+      "updated": "2026-12-09T09:45:00Z"
     },
     "Udaipur|ashok nagar": {
       "station": "Ashok Nagar, Udaipur - RSPCB",
       "stations_used": 1,
-      "pm25": 43.7,
-      "pm10": 147.7,
-      "updated": "2026-12-08T21:45:00Z"
+      "pm25": 30.2,
+      "pm10": 119.1,
+      "updated": "2026-12-09T09:45:00Z"
     },
     "Indore|vijay nagar scheme-78": {
       "station": "Maguda Nagar, Indore - IMC",
       "stations_used": 1,
-      "pm25": 59.3,
-      "pm10": 88.2,
-      "updated": "2026-12-08T22:00:00Z"
+      "pm25": 31.1,
+      "pm10": 52.7,
+      "updated": "2026-12-09T10:00:00Z"
     },
     "Indore|residency area": {
       "station": "Residency Area, Indore - IMC",
       "stations_used": 1,
-      "pm25": 50.1,
-      "pm10": 75.0,
-      "updated": "2026-12-08T22:15:00Z"
+      "pm25": 37.5,
+      "pm10": 69.4,
+      "updated": "2026-12-09T09:15:00Z"
     },
     "Indore|regional park": {
       "station": "Regional Park, Indore - MPPCB",
       "stations_used": 1,
-      "pm25": 26.0,
-      "pm10": 29.9,
-      "updated": "2026-12-08T22:15:00Z"
+      "pm25": 25.4,
+      "pm10": 34.6,
+      "updated": "2026-12-09T10:30:00Z"
     },
     "Indore|maguda nagar": {
       "station": "Maguda Nagar, Indore - IMC",
       "stations_used": 1,
-      "pm25": 59.3,
-      "pm10": 88.2,
-      "updated": "2026-12-08T22:00:00Z"
+      "pm25": 31.1,
+      "pm10": 52.7,
+      "updated": "2026-12-09T10:00:00Z"
     },
     "Gwalior|city center": {
       "station": "City Center, Gwalior - MPPCB",
       "stations_used": 1,
-      "pm25": 77.0,
-      "pm10": 111.0,
-      "updated": "2026-12-08T22:15:00Z"
+      "pm25": 29.0,
+      "pm10": 54.0,
+      "updated": "2026-12-09T10:15:00Z"
     },
     "Gwalior|phool bagh": {
       "station": "City Center, Gwalior - MPPCB",
       "stations_used": 1,
-      "pm25": 77.0,
-      "pm10": 111.0,
-      "updated": "2026-12-08T22:15:00Z"
+      "pm25": 29.0,
+      "pm10": 54.0,
+      "updated": "2026-12-09T10:15:00Z"
     },
     "Gwalior|maharaj bada": {
       "station": "Maharaj Bada, Gwalior - MPPCB",
       "stations_used": 1,
-      "pm25": 44.0,
-      "pm10": 123.0,
-      "updated": "2026-12-08T22:00:00Z"
+      "pm25": 42.0,
+      "pm10": 139.0,
+      "updated": "2026-12-09T10:00:00Z"
     },
     "Gwalior|deen dayal nagar": {
       "station": "Deen Dayal Nagar, Gwalior - MPPCB",
       "stations_used": 1,
-      "pm25": 111.0,
-      "pm10": 199.0,
-      "updated": "2026-12-08T21:45:00Z"
+      "pm25": 35.0,
+      "pm10": 70.0,
+      "updated": "2026-12-09T09:45:00Z"
     },
     "Pune|karve road": {
       "station": "Panchawati_Pashan, Pune - IITM",
       "stations_used": 1,
-      "pm25": 62.1,
-      "pm10": 104.3,
-      "updated": "2026-12-08T22:15:00Z"
+      "pm25": 78.5,
+      "pm10": 167.3,
+      "updated": "2026-12-09T10:00:00Z"
     },
     "Pune|mhada colony": {
       "station": "Mhada Colony, Pune - IITM",
       "stations_used": 1,
-      "pm25": 114.9,
-      "pm10": 289.4,
-      "updated": "2026-12-08T22:00:00Z"
+      "pm25": 69.3,
+      "pm10": 169.7,
+      "updated": "2026-12-09T10:00:00Z"
     },
     "Pune|alandi": {
       "station": "Bhosari, Pune - IITM",
       "stations_used": 1,
-      "pm25": 140.3,
-      "pm10": 267.6,
-      "updated": "2026-12-08T21:45:00Z"
+      "pm25": 78.0,
+      "pm10": 158.8,
+      "updated": "2026-12-09T10:00:00Z"
     },
     "Pune|bhosari": {
       "station": "Bhosari, Pune - IITM",
       "stations_used": 1,
-      "pm25": 140.3,
-      "pm10": 267.6,
-      "updated": "2026-12-08T21:45:00Z"
+      "pm25": 78.0,
+      "pm10": 158.8,
+      "updated": "2026-12-09T10:00:00Z"
     },
     "Pune|hadapsar": {
       "station": "Hadapsar, Pune - IITM",
       "stations_used": 1,
-      "pm25": 112.8,
-      "pm10": 218.9,
-      "updated": "2026-12-08T22:15:00Z"
+      "pm25": 82.0,
+      "pm10": 156.5,
+      "updated": "2026-12-09T10:15:00Z"
     },
     "Pune|transport nagar-nigdi": {
       "station": "Bhosari, Pune - IITM",
       "stations_used": 1,
-      "pm25": 140.3,
-      "pm10": 267.6,
-      "updated": "2026-12-08T21:45:00Z"
+      "pm25": 78.0,
+      "pm10": 158.8,
+      "updated": "2026-12-09T10:00:00Z"
     },
     "Pune|revenue colony-shivajinagar": {
       "station": "Revenue Colony-Shivajinagar, Pune - IITM",
       "stations_used": 1,
-      "pm25": 98.0,
-      "pm10": 153.4,
-      "updated": "2026-12-08T22:00:00Z"
+      "pm25": 89.6,
+      "pm10": 180.1,
+      "updated": "2026-12-09T10:00:00Z"
     },
     "Pune|mit-kothrud": {
       "station": "Panchawati_Pashan, Pune - IITM",
       "stations_used": 1,
-      "pm25": 62.1,
-      "pm10": 104.3,
-      "updated": "2026-12-08T22:15:00Z"
+      "pm25": 78.5,
+      "pm10": 167.3,
+      "updated": "2026-12-09T10:00:00Z"
     },
     "Pune|katraj dairy": {
       "station": "Revenue Colony-Shivajinagar, Pune - IITM",
       "stations_used": 1,
-      "pm25": 98.0,
-      "pm10": 153.4,
-      "updated": "2026-12-08T22:00:00Z"
+      "pm25": 89.6,
+      "pm10": 180.1,
+      "updated": "2026-12-09T10:00:00Z"
     },
     "Pune|savitribai phule pune university": {
       "station": "Panchawati_Pashan, Pune - IITM",
       "stations_used": 1,
-      "pm25": 62.1,
-      "pm10": 104.3,
-      "updated": "2026-12-08T22:15:00Z"
+      "pm25": 78.5,
+      "pm10": 167.3,
+      "updated": "2026-12-09T10:00:00Z"
     },
     "Pune|bhumkar nagar": {
       "station": "Panchawati_Pashan, Pune - IITM",
       "stations_used": 1,
-      "pm25": 62.1,
-      "pm10": 104.3,
-      "updated": "2026-12-08T22:15:00Z"
+      "pm25": 78.5,
+      "pm10": 167.3,
+      "updated": "2026-12-09T10:00:00Z"
     },
     "Pune|panchawati_pashan": {
       "station": "Panchawati_Pashan, Pune - IITM",
       "stations_used": 1,
-      "pm25": 62.1,
-      "pm10": 104.3,
-      "updated": "2026-12-08T22:15:00Z"
+      "pm25": 78.5,
+      "pm10": 167.3,
+      "updated": "2026-12-09T10:00:00Z"
     },
     "Nagpur|opp gpo civil lines": {
       "station": "Opp GPO Civil Lines, Nagpur - MPCB",
       "stations_used": 1,
-      "pm25": 152.2,
-      "pm10": 244.7,
-      "updated": "2026-12-08T22:30:00Z"
+      "pm25": 107.5,
+      "pm10": 167.2,
+      "updated": "2026-12-09T10:30:00Z"
     },
     "Nagpur|ambazari": {
       "station": "Ambazari, Nagpur - MPCB",
       "stations_used": 1,
-      "pm25": 118.6,
-      "pm10": 202.3,
-      "updated": "2026-12-08T22:00:00Z"
+      "pm25": 87.4,
+      "pm10": 158.3,
+      "updated": "2026-12-09T09:45:00Z"
     },
     "Nagpur|ram nagar": {
       "station": "Ram Nagar, Nagpur - MPCB",
       "stations_used": 1,
-      "pm25": 131.8,
-      "pm10": 231.3,
-      "updated": "2026-12-08T22:15:00Z"
+      "pm25": 116.6,
+      "pm10": 174.7,
+      "updated": "2026-12-09T06:30:00Z"
     },
     "Nagpur|mahal": {
       "station": "Mahal, Nagpur - MPCB",
       "stations_used": 1,
-      "pm25": 180.0,
-      "pm10": 248.4,
-      "updated": "2026-12-08T22:00:00Z"
+      "pm25": 114.0,
+      "pm10": 186.7,
+      "updated": "2026-12-09T10:00:00Z"
     },
     "Surat|science center": {
       "station": "Science Center, Surat - SMC",
@@ -2338,128 +2338,128 @@
     "Vadodara|alkapuri": {
       "station": "Bapunagar, Vadodara - Nexteng Enviro",
       "stations_used": 1,
-      "pm25": 68.3,
-      "pm10": 98.8,
-      "updated": "2026-12-08T22:15:00Z"
+      "pm25": 67.7,
+      "pm10": 80.8,
+      "updated": "2026-12-09T10:15:00Z"
     },
     "Vadodara|fatehgunj": {
       "station": "Bapunagar, Vadodara - Nexteng Enviro",
       "stations_used": 1,
-      "pm25": 68.3,
-      "pm10": 98.8,
-      "updated": "2026-12-08T22:15:00Z"
+      "pm25": 67.7,
+      "pm10": 80.8,
+      "updated": "2026-12-09T10:15:00Z"
     },
     "Vadodara|manjalpur": {
       "station": "Bapunagar, Vadodara - Nexteng Enviro",
       "stations_used": 1,
-      "pm25": 68.3,
-      "pm10": 98.8,
-      "updated": "2026-12-08T22:15:00Z"
+      "pm25": 67.7,
+      "pm10": 80.8,
+      "updated": "2026-12-09T10:15:00Z"
     },
     "Ludhiana|punjab agricultural university": {
       "station": "Punjab Agricultural University, Ludhiana - PPCB",
       "stations_used": 1,
-      "pm25": 60.1,
-      "pm10": 120.2,
-      "updated": "2026-12-08T22:15:00Z"
+      "pm25": 37.2,
+      "pm10": 74.4,
+      "updated": "2026-12-09T10:15:00Z"
     },
     "Gurugram|sector-51": {
       "station": "Sector-51, Gurugram - HSPCB",
       "stations_used": 1,
-      "pm25": 36.0,
-      "pm10": 67.9,
-      "updated": "2026-12-08T22:30:00Z"
+      "pm25": 12.9,
+      "pm10": 24.6,
+      "updated": "2026-12-09T10:00:00Z"
     },
     "Gurugram|vikas sadan": {
       "station": "Vikas Sadan, Gurugram - HSPCB",
       "stations_used": 1,
-      "pm25": 59.7,
-      "pm10": 68.0,
-      "updated": "2026-12-08T22:15:00Z"
+      "pm25": 97.4,
+      "pm10": 194.5,
+      "updated": "2026-12-09T10:30:00Z"
     },
     "Gurugram|nise gwal pahari": {
       "station": "NISE Gwal Pahari, Gurugram - IMD",
       "stations_used": 1,
-      "pm25": 69.0,
-      "pm10": 138.0,
-      "updated": "2026-12-08T22:00:00Z"
+      "pm25": 41.7,
+      "pm10": 117.2,
+      "updated": "2026-12-09T10:00:00Z"
     },
     "Gurugram|teri gram": {
       "station": "Teri Gram, Gurugram - HSPCB",
       "stations_used": 1,
-      "pm25": 79.1,
-      "pm10": 166.5,
-      "updated": "2026-12-08T22:15:00Z"
+      "pm25": 65.7,
+      "pm10": 165.2,
+      "updated": "2026-12-09T10:15:00Z"
     },
     "Faridabad|sector- 16a": {
       "station": "New Industrial Town, Faridabad - HSPCB",
       "stations_used": 1,
-      "pm25": 43.3,
-      "pm10": 80.1,
-      "updated": "2026-12-08T22:00:00Z"
+      "pm25": 61.0,
+      "pm10": 112.8,
+      "updated": "2026-12-09T10:00:00Z"
     },
     "Faridabad|new industrial town": {
       "station": "New Industrial Town, Faridabad - HSPCB",
       "stations_used": 1,
-      "pm25": 43.3,
-      "pm10": 80.1,
-      "updated": "2026-12-08T22:00:00Z"
+      "pm25": 61.0,
+      "pm10": 112.8,
+      "updated": "2026-12-09T10:00:00Z"
     },
     "Faridabad|sector 30": {
       "station": "Sector 30, Faridabad - HSPCB",
       "stations_used": 1,
-      "pm25": 76.6,
-      "pm10": 145.4,
-      "updated": "2026-12-08T22:15:00Z"
+      "pm25": 97.3,
+      "pm10": 183.3,
+      "updated": "2026-12-09T10:15:00Z"
     },
     "Faridabad|sector 11": {
       "station": "Sector 11, Faridabad - HSPCB",
       "stations_used": 1,
-      "pm25": 81.9,
-      "pm10": 177.5,
-      "updated": "2026-12-08T22:15:00Z"
+      "pm25": 37.0,
+      "pm10": 80.2,
+      "updated": "2026-12-09T10:15:00Z"
     },
     "Vijayawada|pwd grounds": {
       "station": "Rajiv Gandhi Park, Vijayawada - APPCB",
       "stations_used": 1,
-      "pm25": 58.8,
-      "pm10": 98.0,
-      "updated": "2026-12-08T22:30:00Z"
+      "pm25": 53.1,
+      "pm10": 88.6,
+      "updated": "2026-12-09T10:30:00Z"
     },
     "Vijayawada|kanuru": {
       "station": "Rajiv Nagar, Vijayawada - APPCB",
       "stations_used": 1,
-      "pm25": 41.7,
-      "pm10": 72.1,
-      "updated": "2026-12-08T11:15:00Z"
+      "pm25": 45.0,
+      "pm10": 76.8,
+      "updated": "2026-12-09T10:30:00Z"
     },
     "Vijayawada|hb colony": {
       "station": "HB Colony, Vijayawada - APPCB",
       "stations_used": 1,
-      "pm25": 41.8,
-      "pm10": 74.4,
-      "updated": "2026-12-08T22:15:00Z"
+      "pm25": 35.2,
+      "pm10": 62.2,
+      "updated": "2026-12-09T10:15:00Z"
     },
     "Vijayawada|rajiv gandhi park": {
       "station": "Rajiv Gandhi Park, Vijayawada - APPCB",
       "stations_used": 1,
-      "pm25": 58.8,
-      "pm10": 98.0,
-      "updated": "2026-12-08T22:30:00Z"
+      "pm25": 53.1,
+      "pm10": 88.6,
+      "updated": "2026-12-09T10:30:00Z"
     },
     "Vijayawada|rajiv nagar": {
       "station": "Rajiv Nagar, Vijayawada - APPCB",
       "stations_used": 1,
-      "pm25": 41.7,
-      "pm10": 72.1,
-      "updated": "2026-12-08T11:15:00Z"
+      "pm25": 45.0,
+      "pm10": 76.8,
+      "updated": "2026-12-09T10:30:00Z"
     },
     "Silchar|tarapur": {
       "station": "Tarapur, Silchar - PCBA",
       "stations_used": 1,
-      "pm25": 40.5,
-      "pm10": 80.6,
-      "updated": "2026-12-08T22:30:00Z"
+      "pm25": 23.0,
+      "pm10": 55.4,
+      "updated": "2026-12-09T10:30:00Z"
     }
   }
 }
