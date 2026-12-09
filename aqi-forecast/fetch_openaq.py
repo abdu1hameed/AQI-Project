@@ -16,7 +16,7 @@ import urllib.parse
 import urllib.request
 from datetime import datetime, timedelta, timezone
 from email.utils import parsedate_to_datetime
-from math import cos, radians
+from math import radians
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -181,35 +181,77 @@ def load_targets():
     return cities
 
 
-def city_bbox(city):
-    lats = [city["lat"]]
-    lons = [city["lon"]]
-    for area in city["areas"]:
-        if km(city["lat"], city["lon"], area["lat"], area["lon"]) <= 35:
-            lats.append(area["lat"])
-            lons.append(area["lon"])
-    pad_lat = 0.12
-    pad_lon = 0.12 / max(0.25, cos(radians(city["lat"])))
-    return (
-        f"{min(lons) - pad_lon:.4f},{min(lats) - pad_lat:.4f},"
-        f"{max(lons) + pad_lon:.4f},{max(lats) + pad_lat:.4f}"
-    )
+def is_fresh(stamp, now=None):
+    """True when stamp is timezone-aware UTC (or naive UTC) and within the last 24 hours."""
+    if stamp is None:
+        return False
+    if stamp.tzinfo is None:
+        stamp = stamp.replace(tzinfo=timezone.utc)
+    else:
+        stamp = stamp.astimezone(timezone.utc)
+    now = now or datetime.now(timezone.utc)
+    if now.tzinfo is None:
+        now = now.replace(tzinfo=timezone.utc)
+    age = now - stamp
+    return -timedelta(hours=1) <= age <= FRESH
+
+
+def sensor_parameter(sensor):
+    parameter = sensor.get("parameter") or {}
+    if isinstance(parameter, dict):
+        name = str(parameter.get("name") or "")
+        units = str(parameter.get("units") or "")
+    else:
+        name, units = str(parameter), ""
+    name = name.lower().replace(".", "")
+    if name not in ("pm25", "pm10"):
+        raw = str(sensor.get("name") or "").lower().replace(".", "")
+        if "pm25" in raw:
+            name = "pm25"
+        elif "pm10" in raw:
+            name = "pm10"
+        else:
+            name = ""
+    return name, units
+
+
+def sensor_params(sensors):
+    """Map sensor id to (parameter name, units) from a location's sensors array."""
+    mapping = {}
+    for sensor in sensors or []:
+        sid = sensor.get("id")
+        if sid is None:
+            continue
+        name, units = sensor_parameter(sensor)
+        if name:
+            mapping[int(sid)] = (name, units)
+    return mapping
 
 
 def parse_locations(payload):
     found = []
+    stale = 0
+    now = datetime.now(timezone.utc)
     for item in payload.get("results") or []:
         coords = item.get("coordinates") or {}
         lat, lon = coords.get("latitude"), coords.get("longitude")
         if item.get("id") is None or lat is None or lon is None:
             continue
+        last = parse_time((item.get("datetimeLast") or {}).get("utc"))
+        if last is not None and not is_fresh(last, now):
+            stale += 1
+            continue
+        params = sensor_params(item.get("sensors"))
         found.append({
             "id": item["id"],
             "name": item.get("name") or "",
             "lat": float(lat),
             "lon": float(lon),
+            "sensor_params": params,
+            "datetime_last": last,
+            "has_pm": any(name in ("pm25", "pm10") for name, _units in params.values()),
         })
-    return found
+    return found, stale
 
 
 def choose_stations(locations, city):
@@ -240,16 +282,6 @@ def choose_stations(locations, city):
     return chosen
 
 
-def parameter_name(row):
-    parameter = row.get("parameter") or ""
-    if isinstance(parameter, dict):
-        parameter = parameter.get("name") or ""
-    name = str(parameter).lower().replace(".", "")
-    if name in ("pm25", "pm10"):
-        return name
-    return ""
-
-
 def parse_time(stamp):
     if not stamp:
         return None
@@ -263,31 +295,54 @@ def parse_time(stamp):
     return parsed.astimezone(timezone.utc)
 
 
-def latest_values(location_id, key):
-    payload = get_json(f"{API}/locations/{location_id}/latest", key)
+def readings_from_latest(rows, sensors, fallback_time, now=None):
+    """Latest rows identify the pollutant by sensorsId, not by name."""
     values = {}
     updated = None
-    now = datetime.now(timezone.utc)
-    for row in payload.get("results") or []:
-        name = parameter_name(row)
-        if not name or row.get("value") is None:
+    now = now or datetime.now(timezone.utc)
+    unmatched = 0
+    for row in rows or []:
+        if row.get("value") is None:
             continue
-        parameter = row.get("parameter") or {}
-        units = str(parameter.get("units") or "").lower() if isinstance(parameter, dict) else ""
-        if units and "µg" not in units and "ug" not in units:
+        sid = row.get("sensorsId")
+        name, units = ("", "")
+        if sid is not None:
+            try:
+                name, units = sensors.get(int(sid), ("", ""))
+            except (TypeError, ValueError):
+                name, units = ("", "")
+        if name not in ("pm25", "pm10"):
+            raw = row.get("parameter")
+            if isinstance(raw, dict):
+                name = str(raw.get("name") or "").lower().replace(".", "")
+                units = units or str(raw.get("units") or "")
+        if name not in ("pm25", "pm10"):
+            unmatched += 1
+            continue
+        if units and "µg" not in units.lower() and "ug" not in units.lower():
             continue
         value = float(row["value"])
         if value < 0 or value > 2000:
             continue
-        stamp = parse_time((row.get("datetime") or {}).get("utc"))
-        if stamp is None or now - stamp > FRESH:
+        stamp = parse_time((row.get("datetime") or {}).get("utc")) or fallback_time
+        if not is_fresh(stamp, now):
             continue
         values[name] = value
-        if updated is None or stamp > updated:
+        if updated is None or (stamp and stamp > updated):
             updated = stamp
     if "pm25" not in values and "pm10" not in values:
-        return None
-    return {"pm25": values.get("pm25"), "pm10": values.get("pm10"), "updated": updated}
+        return None, unmatched
+    return {"pm25": values.get("pm25"), "pm10": values.get("pm10"), "updated": updated}, unmatched
+
+
+def latest_values(station, key):
+    payload = get_json(f"{API}/locations/{station['id']}/latest", key)
+    reading, unmatched = readings_from_latest(
+        payload.get("results") or [],
+        station.get("sensor_params") or {},
+        station.get("datetime_last"),
+    )
+    return reading, len(payload.get("results") or []), unmatched
 
 
 def nearest_measured(stations, lat, lon, limit, radius_km):
@@ -321,23 +376,44 @@ def row_from(stations, label):
 
 def fetch_city(city, key):
     query = urllib.parse.urlencode({
-        "bbox": city_bbox(city),
+        "coordinates": f"{city['lat']:.4f},{city['lon']:.4f}",
+        "radius": 25000,
         "iso": "IN",
+        "parameters_id": 2,
         "limit": 100,
     })
-    locations = parse_locations(get_json(f"{API}/locations?{query}", key))
+    payload = get_json(f"{API}/locations?{query}", key)
+    locations, stale = parse_locations(payload)
+    pm_locations = [station for station in locations if station["has_pm"]]
+    # A location list without a sensors array cannot be matched; keep those and learn from latest.
+    pool = pm_locations or locations
     measured = []
-    for station in choose_stations(locations, city):
+    sample = "none"
+    latest_rows = 0
+    unmatched = 0
+    for station in choose_stations(pool, city):
         try:
-            reading = latest_values(station["id"], key)
+            reading, rows, missed = latest_values(station, key)
         except urllib.error.HTTPError as exc:
             print(f"{city['name']}: station HTTP {exc.code}")
             continue
+        latest_rows += rows
+        unmatched += missed
         if not reading:
             continue
         station.update(reading)
         measured.append(station)
-    nearby = nearest_measured(measured, city["lat"], city["lon"], 5, 20)
+        if sample == "none" and reading.get("updated"):
+            shown = reading.get("pm25")
+            label = "pm25" if shown is not None else "pm10"
+            if shown is None:
+                shown = reading.get("pm10")
+            sample = f"{reading['updated'].strftime('%Y-%m-%dT%H:%M:%SZ')} {label}={shown}"
+    print(
+        f"{city['name']}: {len(locations)} locations, {len(pm_locations)} with pm25/pm10, "
+        f"{stale} stale, latest rows {latest_rows}, unmapped {unmatched}, sample {sample}"
+    )
+    nearby = nearest_measured(measured, city["lat"], city["lon"], 5, 25)
     city_row = row_from(nearby, nearby[0]["name"] if nearby else "")
     area_rows = {}
     for area in city["areas"]:
