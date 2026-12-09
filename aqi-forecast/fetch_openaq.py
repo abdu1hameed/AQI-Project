@@ -16,7 +16,7 @@ import urllib.parse
 import urllib.request
 from datetime import datetime, timedelta, timezone
 from email.utils import parsedate_to_datetime
-from math import radians
+from math import asin, cos, radians, sin, sqrt
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -38,7 +38,6 @@ _started = 0.0
 
 
 def km(lat1, lon1, lat2, lon2):
-    from math import asin, sin, sqrt
     p1, p2 = radians(lat1), radians(lat2)
     dp, dl = radians(lat2 - lat1), radians(lon2 - lon1)
     h = sin(dp / 2) ** 2 + cos(p1) * cos(p2) * sin(dl / 2) ** 2
