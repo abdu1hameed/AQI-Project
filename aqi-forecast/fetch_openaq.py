@@ -299,15 +299,18 @@ def readings_from_latest(rows, sensors, fallback_time, now=None):
     values = {}
     updated = None
     now = now or datetime.now(timezone.utc)
-    unmatched = 0
+    non_pm = 0
+    unknown = 0
     for row in rows or []:
         if row.get("value") is None:
             continue
         sid = row.get("sensorsId")
+        known = False
         name, units = ("", "")
         if sid is not None:
             try:
                 name, units = sensors.get(int(sid), ("", ""))
+                known = int(sid) in sensors
             except (TypeError, ValueError):
                 name, units = ("", "")
         if name not in ("pm25", "pm10"):
@@ -315,8 +318,12 @@ def readings_from_latest(rows, sensors, fallback_time, now=None):
             if isinstance(raw, dict):
                 name = str(raw.get("name") or "").lower().replace(".", "")
                 units = units or str(raw.get("units") or "")
+                known = known or bool(name)
         if name not in ("pm25", "pm10"):
-            unmatched += 1
+            if known:
+                non_pm += 1
+            else:
+                unknown += 1
             continue
         if units and "µg" not in units.lower() and "ug" not in units.lower():
             continue
@@ -330,18 +337,69 @@ def readings_from_latest(rows, sensors, fallback_time, now=None):
         if updated is None or (stamp and stamp > updated):
             updated = stamp
     if "pm25" not in values and "pm10" not in values:
-        return None, unmatched
-    return {"pm25": values.get("pm25"), "pm10": values.get("pm10"), "updated": updated}, unmatched
+        return None, non_pm, unknown
+    return {"pm25": values.get("pm25"), "pm10": values.get("pm10"), "updated": updated}, non_pm, unknown
 
 
 def latest_values(station, key):
     payload = get_json(f"{API}/locations/{station['id']}/latest", key)
-    reading, unmatched = readings_from_latest(
+    reading, non_pm, unknown = readings_from_latest(
         payload.get("results") or [],
         station.get("sensor_params") or {},
         station.get("datetime_last"),
     )
-    return reading, len(payload.get("results") or []), unmatched
+    return reading, len(payload.get("results") or []), non_pm, unknown
+
+
+def plausible(name, value):
+    if value is None:
+        return None
+    try:
+        value = float(value)
+    except (TypeError, ValueError):
+        return None
+    limit = 600 if name == "pm25" else 1000
+    if value <= 0 or value > limit:
+        return None
+    return value
+
+
+def without_spikes(pairs):
+    """Drop a station value more than 4x the median of the other stations."""
+    kept = list(pairs)
+    changed = True
+    while changed and len(kept) >= 2:
+        changed = False
+        survivors = []
+        for index, item in enumerate(kept):
+            others = [other[1] for other_index, other in enumerate(kept) if other_index != index]
+            mid = median(others)
+            if mid and mid > 0 and item[1] > 4 * mid:
+                changed = True
+                continue
+            survivors.append(item)
+        kept = survivors
+    return kept
+
+
+def clean_stations(stations):
+    dropped = 0
+    for station in stations:
+        for name in ("pm25", "pm10"):
+            raw = station.get(name)
+            cleaned = plausible(name, raw)
+            if raw is not None and cleaned is None:
+                dropped += 1
+            station[name] = cleaned
+    for name in ("pm25", "pm10"):
+        pairs = [(station, station[name]) for station in stations if station.get(name) is not None]
+        kept_ids = {id(station) for station, _value in without_spikes(pairs)}
+        for station, _value in pairs:
+            if id(station) not in kept_ids:
+                station[name] = None
+                dropped += 1
+    kept = [station for station in stations if station.get("pm25") is not None or station.get("pm10") is not None]
+    return kept, dropped
 
 
 def nearest_measured(stations, lat, lon, limit, radius_km):
@@ -389,15 +447,17 @@ def fetch_city(city, key):
     measured = []
     sample = "none"
     latest_rows = 0
-    unmatched = 0
+    non_pm = 0
+    unknown = 0
     for station in choose_stations(pool, city):
         try:
-            reading, rows, missed = latest_values(station, key)
+            reading, rows, gases, missed = latest_values(station, key)
         except urllib.error.HTTPError as exc:
             print(f"{city['name']}: station HTTP {exc.code}")
             continue
         latest_rows += rows
-        unmatched += missed
+        non_pm += gases
+        unknown += missed
         if not reading:
             continue
         station.update(reading)
@@ -408,9 +468,11 @@ def fetch_city(city, key):
             if shown is None:
                 shown = reading.get("pm10")
             sample = f"{reading['updated'].strftime('%Y-%m-%dT%H:%M:%SZ')} {label}={shown}"
+    measured, dropped = clean_stations(measured)
     print(
         f"{city['name']}: {len(locations)} locations, {len(pm_locations)} with pm25/pm10, "
-        f"{stale} stale, latest rows {latest_rows}, unmapped {unmatched}, sample {sample}"
+        f"{stale} stale, latest rows {latest_rows}, non-PM {non_pm}, unknown ids {unknown}, "
+        f"dropped {dropped} bad readings, sample {sample}"
     )
     nearby = nearest_measured(measured, city["lat"], city["lon"], 5, 25)
     city_row = row_from(nearby, nearby[0]["name"] if nearby else "")
