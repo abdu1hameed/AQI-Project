@@ -18,6 +18,7 @@
     mode: "live",
     date: "2019-01-15",
     readings: new Map(),
+    modelReadings: new Map(),
     selected: "Hyderabad",
     sortKey: "aqi",
     sortDir: "desc",
@@ -118,6 +119,15 @@
     return state.readings.get(placeKey(place)) || null;
   }
 
+  function tableReading(place) {
+    if (state.mode !== "live") return readingOf(place);
+    const model = state.modelReadings.get(placeKey(place));
+    if (model) return model;
+    const reading = readingOf(place);
+    if (reading && reading.origin === "model") return reading;
+    return null;
+  }
+
   function setBanner(text) {
     const banner = $("banner");
     if (!text) {
@@ -176,7 +186,7 @@
   function originLabel(reading) {
     if (!reading || reading.aqi == null) return "";
     if (reading.origin === "cpcb") return "CPCB station";
-    if (reading.origin === "openaq") return "OpenAQ station";
+    if (reading.origin === "openaq") return reading.feed === "waqi" ? "WAQI station" : "OpenAQ station";
     if (reading.origin === "model") return "Model estimate";
     return "";
   }
@@ -632,8 +642,8 @@
     const list = state.locations.slice();
     const dir = state.sortDir === "asc" ? 1 : -1;
     list.sort((a, b) => {
-      const ra = readingOf(a);
-      const rb = readingOf(b);
+      const ra = tableReading(a);
+      const rb = tableReading(b);
       let av;
       let bv;
       if (state.sortKey === "name") {
@@ -662,10 +672,10 @@
 
   function renderTable() {
     const places = sortedPlaces();
-    const known = places.filter((place) => readingOf(place) && readingOf(place).aqi != null).length;
+    const known = places.filter((place) => tableReading(place) && tableReading(place).aqi != null).length;
     $("table-count").textContent = `${known} of ${places.length} with a reading`;
     $("rows").innerHTML = places.map((place) => {
-      const reading = readingOf(place);
+      const reading = tableReading(place);
       const category = reading && reading.category && reading.aqi != null ? reading.category : "";
       const style = AQI.bandStyle(category);
       const label = place.station_id ? `${place.station_id} ${shortName(place)}` : place.place_name;
@@ -778,6 +788,15 @@
     return { aqi, category: AQI.categoryFor(aqi), dominant };
   }
 
+  const STATION_MAX_AGE = 12 * 60 * 60 * 1000;
+
+  function stationRowFresh(row) {
+    if (!row || !row.updated) return true;
+    const age = Date.now() - Date.parse(row.updated);
+    if (!Number.isFinite(age)) return true;
+    return age >= -5 * 60 * 1000 && age <= STATION_MAX_AGE;
+  }
+
   function openaqReading(row) {
     const conc = {
       pm25: row.pm25 == null ? null : Number(row.pm25),
@@ -789,15 +808,17 @@
     const scored = state.scale === "us" && us && us.aqi != null ? us : indian;
     const count = Number(row.stations_used) || 1;
     const station = row.station || "";
+    const via = row.feed === "waqi" ? "WAQI" : "OpenAQ";
     const source = count > 1
-      ? `OpenAQ, median of ${count} stations${station ? `, nearest ${station}` : ""}.`
-      : (station ? `OpenAQ station, ${station}.` : "OpenAQ station.");
+      ? `${via}, median of ${count} stations${station ? `, nearest ${station}` : ""}.`
+      : (station ? `${via} station, ${station}.` : `${via} station.`);
     return {
       aqi: scored.aqi,
       aqiIn: indian.aqi,
       category: scored.category,
       categoryIn: indian.category,
       dominant: scored.dominant || indian.dominant,
+      feed: row.feed === "waqi" ? "waqi" : "openaq",
       conc,
       pollutants: [
         { name: "PM2.5", value: conc.pm25, unit: "µg/m³", sub: state.scale === "us" ? null : AQI.subIndex(conc.pm25, AQI.KNOTS["PM2.5"]) },
@@ -821,9 +842,10 @@
     }
     if (token !== state.token || !data || !data.fetched_at) return 0;
     const age = Date.now() - Date.parse(data.fetched_at);
-    if (!Number.isFinite(age) || age < -5 * 60 * 1000 || age > 6 * 60 * 60 * 1000) return 0;
+    if (!Number.isFinite(age) || age < -5 * 60 * 1000 || age > STATION_MAX_AGE) return 0;
     let cities = 0;
     Object.entries(data.cities || {}).forEach(([name, row]) => {
+      if (!stationRowFresh(row)) return;
       const place = state.locations.find((item) => item.place_type === "city" && item.place_name === name);
       if (!place) return;
       const existing = state.readings.get(name);
@@ -835,6 +857,7 @@
     });
     let areas = 0;
     Object.entries(data.areas || {}).forEach(([key, row]) => {
+      if (!stationRowFresh(row)) return;
       const existing = state.areaReadings.get(key);
       if (existing && existing.origin === "cpcb") return;
       const reading = openaqReading(row);
@@ -847,7 +870,7 @@
       if (cities) bits.push(cities === 1 ? "1 city is an OpenAQ station" : `${cities} cities are OpenAQ stations`);
       if (areas) bits.push(areas === 1 ? "1 area is an OpenAQ station" : `${areas} areas are OpenAQ stations`);
       const prior = state.sourceLine && state.sourceLine.includes("CPCB") ? `${state.sourceLine} ` : "";
-      state.sourceLine = `${prior}${bits.join(", and ")} from the last few hours. Where OpenAQ has no station, the pin stays a model estimate, and the model under-reads winter smog in north India.`;
+      state.sourceLine = `${prior}${bits.join(", and ")} from the last 12 hours. Where OpenAQ has no station, the pin stays a model estimate, and the model under-reads winter smog in north India.`;
     }
     return cities + areas;
   }
@@ -971,7 +994,7 @@
     };
   }
 
-  const LIVE_CACHE_KEY = "aqi-live-v1";
+  const LIVE_CACHE_KEY = "aqi-live-v2";
   const LIVE_CACHE_TTL = 45 * 60 * 1000;
 
   function wait(ms) {
@@ -1174,7 +1197,23 @@
           aqiIn: reading.aqiIn,
           categoryIn: reading.categoryIn,
           conc: reading.conc || null,
+          feed: reading.feed || null,
           hourly: state.hourlyDual.get(key) || null,
+        };
+      });
+      const models = {};
+      state.modelReadings.forEach((reading, key) => {
+        if (!reading || reading.aqi == null) return;
+        models[key] = {
+          aqi: reading.aqi,
+          category: reading.category,
+          dominant: reading.dominant,
+          pollutants: reading.pollutants,
+          when: reading.when,
+          source: reading.source,
+          origin: "model",
+          note: reading.note,
+          scales: reading.scales || null,
         };
       });
       const areas = {};
@@ -1191,7 +1230,7 @@
           scales: reading.scales || null,
         };
       });
-      sessionStorage.setItem(LIVE_CACHE_KEY, JSON.stringify({ savedAt: Date.now(), places, areas }));
+      sessionStorage.setItem(LIVE_CACHE_KEY, JSON.stringify({ savedAt: Date.now(), places, models, areas }));
     } catch (error) {
       /* a full cache is optional; the page still works without it */
     }
@@ -1219,6 +1258,11 @@
           state.hourly.set(place.place_name, row.hourly[state.scale]);
         }
         applied += 1;
+      });
+      Object.entries(saved.models || {}).forEach(([key, row]) => {
+        const reading = { ...row, origin: "model" };
+        if (reading.scales && reading.scales[state.scale]) Object.assign(reading, reading.scales[state.scale]);
+        state.modelReadings.set(key, reading);
       });
       Object.entries(saved.areas || {}).forEach(([key, row]) => {
         const reading = { ...row };
@@ -1261,6 +1305,11 @@
       render();
       paintHeat();
       paintAreaMarkers();
+      if (state.modelReadings.size === 0) {
+        runPaced(modelJobs(token), token, true).then(() => {
+          if (token === state.token) saveLiveCache();
+        }).catch(() => {});
+      }
       ensureHistory(true).then(() => { if (state.history) renderCompare(); }).catch(() => {});
       return;
     }
@@ -1309,7 +1358,7 @@
     }
   }
 
-  function liveJobs(token) {
+  function modelJobs(token) {
     const hyd = [];
     const rest = [];
     state.locations.forEach((place) => {
@@ -1317,7 +1366,7 @@
       else rest.push(place);
     });
     const batches = [hyd, ...chunkList(rest, 16)].filter((batch) => batch.length);
-    const jobs = [() => loadOpenaqFirst(token)];
+    const jobs = [];
     batches.forEach((batch, index) => {
       jobs.push(() => runCityBatch(batch, token, index === 0));
     });
@@ -1325,6 +1374,10 @@
       jobs.push(() => runAreaBatch(slice, token));
     });
     return jobs;
+  }
+
+  function liveJobs(token) {
+    return [() => loadOpenaqFirst(token), ...modelJobs(token)];
   }
 
   async function runCityBatch(batch, token, first) {
@@ -1346,13 +1399,13 @@
       }
       const dual = dualFromPayload(payload, end, place.place_type === "city");
       state.payloads.set(key, { payload, end });
-      if (!keepStation) {
-        state.readings.set(key, faceReading({
-          when: prettyTime(new Date(end).toISOString()),
-          source: "About 45 km. Ozone is listed, and left out of the number.",
-          origin: "model",
-        }, dual));
-      }
+      const modelReading = faceReading({
+        when: prettyTime(new Date(end).toISOString()),
+        source: "About 45 km. Ozone is listed, and left out of the number.",
+        origin: "model",
+      }, dual);
+      state.modelReadings.set(key, modelReading);
+      if (!keepStation) state.readings.set(key, modelReading);
       if (dual.hourly) {
         state.hourlyDual.set(key, dual.hourly);
         state.hourly.set(place.place_name, dual.hourly[state.scale] || dual.hourly.in);
@@ -1968,6 +2021,25 @@
   }
 
   function rescoreStored() {
+    state.modelReadings.forEach((reading, key) => {
+      const raw = state.payloads.get(key);
+      if (raw) {
+        const scored = AQI.scorePayload(raw.payload, raw.end);
+        state.modelReadings.set(key, {
+          ...reading,
+          aqi: scored.aqi,
+          category: scored.category,
+          dominant: scored.dominant,
+          pollutants: scored.pollutants,
+          origin: "model",
+          note: scored.note,
+        });
+        return;
+      }
+      if (reading && reading.scales && reading.scales[state.scale]) {
+        state.modelReadings.set(key, { ...reading, ...reading.scales[state.scale], origin: "model" });
+      }
+    });
     state.readings.forEach((reading, key) => {
       if (!reading || reading.origin === "cpcb" || reading.origin === "openaq") return;
       const raw = state.payloads.get(key);

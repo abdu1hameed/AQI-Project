@@ -4,12 +4,21 @@ Reads OPENAQ_API_KEY from the environment. If it is missing, exits
 without changing any file. The key is sent only as a request header.
 It is not printed and it is not written into the JSON.
 
-One locations query per city, then /locations/{id}/latest for a few
-stations from that response. Requests are sequential, about 1.1s apart.
-A city that fails is skipped. Whatever was collected is still written.
+When WAQI_TOKEN is set, the WAQI city feed is a cross-check, and it
+fills a city that has no fresh OpenAQ median. The token stays in the
+request URL and is never printed, logged, or written out.
+
+One paginated locations query per pollutant per city, then each active
+station's sensors. Requests to OpenAQ are sequential, about 1.1s apart.
+A station reading older than 3 hours is ignored. The city value is the
+median of every valid station inside 25 km. A city that fails is skipped.
+Whatever was collected is still written, and a previous city value is
+kept when it is still under 12 hours old.
 """
 
 import json
+import os
+import re
 import time
 import urllib.error
 import urllib.parse
@@ -27,10 +36,47 @@ LOCATIONS_PATH = ROOT / "website" / "data" / "locations.json"
 AREAS_PATH = ROOT / "website" / "data" / "areas.json"
 KOLKATA = ZoneInfo("Asia/Kolkata")
 API = "https://api.openaq.org/v3"
-FRESH = timedelta(hours=24)
+WAQI_API = "https://api.waqi.info/feed"
+READING_MAX = timedelta(hours=3)
+KEEP_MAX = timedelta(hours=12)
+CITY_RADIUS_KM = 25
+AREA_RADIUS_KM = 15
+PAGE_LIMIT = 1000
 GAP = 1.1
-BUDGET = 9 * 60
-LATEST_CAP = 5
+BUDGET = 22 * 60
+PRIORITY = {
+    "Delhi": 0,
+    "Noida": 1,
+    "Gurugram": 1,
+    "Ghaziabad": 1,
+    "Faridabad": 1,
+    "Mumbai": 2,
+    "Kolkata": 2,
+    "Chennai": 2,
+    "Bengaluru": 2,
+    "Hyderabad": 2,
+    "Lucknow": 3,
+    "Patna": 3,
+    "Ahmedabad": 3,
+    "Pune": 3,
+    "Jaipur": 3,
+}
+US_PM25 = (
+    (0.0, 9.0, 0, 50),
+    (9.1, 35.4, 51, 100),
+    (35.5, 55.4, 101, 150),
+    (55.5, 125.4, 151, 200),
+    (125.5, 225.4, 201, 300),
+    (225.5, 325.4, 301, 500),
+)
+US_PM10 = (
+    (0, 54, 0, 50),
+    (55, 154, 51, 100),
+    (155, 254, 101, 150),
+    (255, 354, 151, 200),
+    (355, 424, 201, 300),
+    (425, 604, 301, 500),
+)
 _last = 0.0
 _not_before = 0.0
 _requests = 0
@@ -58,6 +104,18 @@ def header(headers, name):
     if not headers:
         return None
     return headers.get(name)
+
+
+def redact(text):
+    """Remove API keys from a message before it is printed."""
+    cleaned = "" if text is None else str(text)
+    for name in ("OPENAQ_API_KEY", "WAQI_TOKEN", "DATA_GOV_IN_API_KEY"):
+        secret = os.environ.get(name, "").strip()
+        if secret:
+            cleaned = cleaned.replace(secret, "***")
+    cleaned = re.sub(r"([?&]token=)[^&\s\"']+", r"\1***", cleaned, flags=re.I)
+    cleaned = re.sub(r"(X-API-Key['\"]?\s*[:=]\s*)\S+", r"\1***", cleaned, flags=re.I)
+    return cleaned
 
 
 def wait_seconds(headers, attempt):
@@ -177,22 +235,25 @@ def load_targets():
             "lon": place["longitude"],
             "areas": areas,
         })
+    cities.sort(key=lambda city: (PRIORITY.get(city["name"], 9), city["name"]))
     return cities
 
 
-def is_fresh(stamp, now=None):
-    """True when stamp is timezone-aware UTC (or naive UTC) and within the last 24 hours."""
+def as_utc(stamp):
+    if stamp.tzinfo is None:
+        return stamp.replace(tzinfo=timezone.utc)
+    return stamp.astimezone(timezone.utc)
+
+
+def age_ok(stamp, window, now=None):
+    """True when stamp is within window, allowing an hour of clock skew."""
     if stamp is None:
         return False
-    if stamp.tzinfo is None:
-        stamp = stamp.replace(tzinfo=timezone.utc)
-    else:
-        stamp = stamp.astimezone(timezone.utc)
+    stamp = as_utc(stamp)
     now = now or datetime.now(timezone.utc)
-    if now.tzinfo is None:
-        now = now.replace(tzinfo=timezone.utc)
+    now = as_utc(now)
     age = now - stamp
-    return -timedelta(hours=1) <= age <= FRESH
+    return -timedelta(hours=1) <= age <= window
 
 
 def sensor_parameter(sensor):
@@ -215,90 +276,195 @@ def sensor_parameter(sensor):
 
 
 def sensor_params(sensors):
-    """Map sensor id to (parameter name, units) from a location's sensors array."""
+    """Map sensor id to (parameter name, units). Non-PM sensors stay in the map."""
     mapping = {}
     for sensor in sensors or []:
         sid = sensor.get("id")
         if sid is None:
             continue
         name, units = sensor_parameter(sensor)
+        if not name:
+            parameter = sensor.get("parameter") or {}
+            if isinstance(parameter, dict):
+                name = str(parameter.get("name") or "").lower().replace(".", "")
+                units = units or str(parameter.get("units") or "")
+            else:
+                name = str(parameter).lower().replace(".", "")
         if name:
-            mapping[int(sid)] = (name, units)
+            try:
+                mapping[int(sid)] = (name, units)
+            except (TypeError, ValueError):
+                continue
     return mapping
 
 
-def parse_locations(payload):
+def units_ok(units):
+    if not units:
+        return True
+    text = units.lower().replace("μ", "µ")
+    return "µg" in text or "ug" in text or "microgram" in text
+
+
+def parse_locations(payload, city, now=None):
     found = []
     stale = 0
-    now = datetime.now(timezone.utc)
+    now = now or datetime.now(timezone.utc)
     for item in payload.get("results") or []:
+        if item.get("isMobile"):
+            continue
         coords = item.get("coordinates") or {}
         lat, lon = coords.get("latitude"), coords.get("longitude")
         if item.get("id") is None or lat is None or lon is None:
             continue
+        country = item.get("country") or {}
+        if isinstance(country, dict) and country.get("code") not in (None, "", "IN"):
+            continue
+        try:
+            lat, lon = float(lat), float(lon)
+        except (TypeError, ValueError):
+            continue
+        distance = km(city["lat"], city["lon"], lat, lon)
+        if distance > CITY_RADIUS_KM + 0.05:
+            continue
         last = parse_time((item.get("datetimeLast") or {}).get("utc"))
-        if last is not None and not is_fresh(last, now):
+        if last is not None and not age_ok(last, READING_MAX, now):
             stale += 1
             continue
         params = sensor_params(item.get("sensors"))
         found.append({
             "id": item["id"],
             "name": item.get("name") or "",
-            "lat": float(lat),
-            "lon": float(lon),
+            "lat": lat,
+            "lon": lon,
+            "distance": distance,
             "sensor_params": params,
             "datetime_last": last,
+            "is_monitor": bool(item.get("isMonitor")),
             "has_pm": any(name in ("pm25", "pm10") for name, _units in params.values()),
         })
     return found, stale
 
 
-def choose_stations(locations, city):
-    chosen = []
+def more_pages(result_count, found, page, limit=PAGE_LIMIT):
+    """True when this page was full and the API reports further rows."""
+    if result_count < limit:
+        return False
+    try:
+        total = int(found)
+    except (TypeError, ValueError):
+        return True
+    return page * limit < total
+
+
+def load_locations(city, key):
+    """Every PM location inside 25 km, following pages until the API is exhausted."""
+    found = []
     seen = set()
-
-    def add(station):
-        if station["id"] in seen or len(chosen) >= LATEST_CAP:
-            return
-        seen.add(station["id"])
-        chosen.append(station)
-
-    if not locations:
-        return chosen
-    by_city = sorted(locations, key=lambda station: km(city["lat"], city["lon"], station["lat"], station["lon"]))
-    add(by_city[0])
-    for area in city["areas"]:
-        if len(chosen) >= LATEST_CAP:
-            break
-        nearest_station = min(locations, key=lambda station: km(area["lat"], area["lon"], station["lat"], station["lon"]))
-        if km(area["lat"], area["lon"], nearest_station["lat"], nearest_station["lon"]) <= 15:
-            add(nearest_station)
-    for station in by_city:
-        if len(chosen) >= LATEST_CAP:
-            break
-        if km(city["lat"], city["lon"], station["lat"], station["lon"]) <= 20:
-            add(station)
-    return chosen
+    stale = 0
+    reported = 0
+    for parameter_id in ("2", "1"):
+        page = 1
+        while page <= 20:
+            if over_budget():
+                return found, stale, reported
+            query = urllib.parse.urlencode({
+                "coordinates": f"{city['lat']:.4f},{city['lon']:.4f}",
+                "radius": 25000,
+                "iso": "IN",
+                "parameters_id": parameter_id,
+                "limit": PAGE_LIMIT,
+                "page": page,
+            })
+            payload = get_json(f"{API}/locations?{query}", key)
+            meta = payload.get("meta") or {}
+            try:
+                reported = max(reported, int(meta.get("found") or 0))
+            except (TypeError, ValueError):
+                pass
+            results = payload.get("results") or []
+            batch, batch_stale = parse_locations(payload, city)
+            stale += batch_stale
+            for station in batch:
+                if station["id"] in seen:
+                    continue
+                seen.add(station["id"])
+                found.append(station)
+            if not more_pages(len(results), meta.get("found"), page):
+                break
+            page += 1
+        else:
+            print(f"{city['name']}: stopped location pages for parameter {parameter_id} at page 20")
+    found.sort(key=lambda station: station["distance"])
+    return found, stale, reported
 
 
 def parse_time(stamp):
     if not stamp:
         return None
-    text = str(stamp).replace("Z", "+00:00")
+    text = str(stamp).strip().replace("Z", "+00:00")
+    if " " in text and "T" not in text:
+        text = text.replace(" ", "T", 1)
     try:
         parsed = datetime.fromisoformat(text)
     except ValueError:
         return None
-    if parsed.tzinfo is None:
-        parsed = parsed.replace(tzinfo=timezone.utc)
-    return parsed.astimezone(timezone.utc)
+    return as_utc(parsed)
 
 
-def readings_from_latest(rows, sensors, fallback_time, now=None):
-    """Latest rows identify the pollutant by sensorsId, not by name."""
+def reading_from_buckets(buckets):
     values = {}
     updated = None
+    for name, samples in buckets.items():
+        if not samples:
+            continue
+        values[name] = median(sample[1] for sample in samples)
+        stamps = [sample[0] for sample in samples if sample[0] is not None]
+        if stamps:
+            newest = max(stamps)
+            if updated is None or newest > updated:
+                updated = newest
+    if "pm25" not in values and "pm10" not in values:
+        return None
+    return {"pm25": values.get("pm25"), "pm10": values.get("pm10"), "updated": updated}
+
+
+def readings_from_sensors(sensors, now=None):
+    """Read PM from each sensor's own latest value.
+
+    Returns (reading or None, complete). complete is false when this payload
+    has no latest field, so the caller can fall back to /latest.
+    """
+    sensors = [sensor for sensor in (sensors or []) if isinstance(sensor, dict)]
+    if not any("latest" in sensor for sensor in sensors):
+        return None, False
     now = now or datetime.now(timezone.utc)
+    buckets = {"pm25": [], "pm10": []}
+    for sensor in sensors:
+        name, units = sensor_parameter(sensor)
+        if name not in ("pm25", "pm10"):
+            continue
+        if not units_ok(units):
+            continue
+        latest = sensor.get("latest") or {}
+        if latest.get("value") is None:
+            continue
+        try:
+            value = float(latest["value"])
+        except (TypeError, ValueError):
+            continue
+        if value < 0 or value > 2000:
+            continue
+        stamp = parse_time((latest.get("datetime") or {}).get("utc"))
+        if not age_ok(stamp, READING_MAX, now):
+            continue
+        buckets[name].append((stamp, value))
+    return reading_from_buckets(buckets), True
+
+
+def readings_from_latest(rows, sensors, now=None):
+    """Latest rows identify the pollutant by sensorsId. The newest row wins per sensor."""
+    now = now or datetime.now(timezone.utc)
+    per_sensor = {}
     non_pm = 0
     unknown = 0
     for row in rows or []:
@@ -311,6 +477,7 @@ def readings_from_latest(rows, sensors, fallback_time, now=None):
             try:
                 name, units = sensors.get(int(sid), ("", ""))
                 known = int(sid) in sensors
+                sid = int(sid)
             except (TypeError, ValueError):
                 name, units = ("", "")
         if name not in ("pm25", "pm10"):
@@ -325,30 +492,41 @@ def readings_from_latest(rows, sensors, fallback_time, now=None):
             else:
                 unknown += 1
             continue
-        if units and "µg" not in units.lower() and "ug" not in units.lower():
+        if not units_ok(units):
             continue
-        value = float(row["value"])
+        try:
+            value = float(row["value"])
+        except (TypeError, ValueError):
+            continue
         if value < 0 or value > 2000:
             continue
-        stamp = parse_time((row.get("datetime") or {}).get("utc")) or fallback_time
-        if not is_fresh(stamp, now):
+        stamp = parse_time((row.get("datetime") or {}).get("utc"))
+        if not age_ok(stamp, READING_MAX, now):
             continue
-        values[name] = value
-        if updated is None or (stamp and stamp > updated):
-            updated = stamp
-    if "pm25" not in values and "pm10" not in values:
+        key = (name, sid)
+        previous = per_sensor.get(key)
+        if previous is not None and previous[0] is not None and stamp is not None and stamp < previous[0]:
+            continue
+        per_sensor[key] = (stamp, value)
+    buckets = {"pm25": [], "pm10": []}
+    for (name, _sid), sample in per_sensor.items():
+        buckets[name].append(sample)
+    if not buckets["pm25"] and not buckets["pm10"]:
         return None, non_pm, unknown
-    return {"pm25": values.get("pm25"), "pm10": values.get("pm10"), "updated": updated}, non_pm, unknown
+    return reading_from_buckets(buckets), non_pm, unknown
 
 
 def latest_values(station, key):
-    payload = get_json(f"{API}/locations/{station['id']}/latest", key)
-    reading, non_pm, unknown = readings_from_latest(
-        payload.get("results") or [],
-        station.get("sensor_params") or {},
-        station.get("datetime_last"),
-    )
-    return reading, len(payload.get("results") or []), non_pm, unknown
+    sensor_payload = get_json(f"{API}/locations/{station['id']}/sensors", key)
+    sensors = sensor_payload.get("results") or []
+    reading, complete = readings_from_sensors(sensors)
+    if complete:
+        return reading, len(sensors), 0, 0
+    mapping = sensor_params(sensors) or station.get("sensor_params") or {}
+    latest_payload = get_json(f"{API}/locations/{station['id']}/latest?limit=1000", key)
+    reading, non_pm, unknown = readings_from_latest(latest_payload.get("results") or [], mapping)
+    rows = len(latest_payload.get("results") or [])
+    return reading, rows, non_pm, unknown
 
 
 def plausible(name, value):
@@ -402,7 +580,7 @@ def clean_stations(stations):
     return kept, dropped
 
 
-def nearest_measured(stations, lat, lon, limit, radius_km):
+def nearest_measured(stations, lat, lon, radius_km, limit=None):
     ranked = []
     for station in stations:
         if station.get("pm25") is None and station.get("pm10") is None:
@@ -411,47 +589,200 @@ def nearest_measured(stations, lat, lon, limit, radius_km):
         if distance <= radius_km:
             ranked.append((distance, station))
     ranked.sort(key=lambda item: item[0])
-    return [station for _, station in ranked[:limit]]
+    chosen = [station for _, station in ranked]
+    if limit is None:
+        return chosen
+    return chosen[:limit]
 
 
-def row_from(stations, label):
+def row_from(stations, label, feed="openaq"):
     if not stations:
         return None
-    pm25 = median(station.get("pm25") for station in stations)
-    pm10 = median(station.get("pm10") for station in stations)
+    pm25_values = [station.get("pm25") for station in stations if station.get("pm25") is not None]
+    pm10_values = [station.get("pm10") for station in stations if station.get("pm10") is not None]
+    pm25 = median(pm25_values)
+    pm10 = median(pm10_values)
     if pm25 is None and pm10 is None:
         return None
-    updated = max(station["updated"] for station in stations if station.get("updated"))
-    return {
+    stamps = [station["updated"] for station in stations if station.get("updated")]
+    if not stamps:
+        return None
+    updated = max(stamps)
+    row = {
         "station": label or stations[0]["name"],
         "stations_used": len(stations),
         "pm25": round(pm25, 1) if pm25 is not None else None,
         "pm10": round(pm10, 1) if pm10 is not None else None,
         "updated": updated.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "feed": feed,
+    }
+    return row
+
+
+def concentration_from_us_aqi(aqi, breaks):
+    """Invert a US AQI sub-index back to an approximate concentration."""
+    if aqi is None:
+        return None
+    try:
+        aqi = float(aqi)
+    except (TypeError, ValueError):
+        return None
+    if aqi < 0:
+        return None
+    # A value above the AQI scale is already a concentration, not an index.
+    if aqi > 500:
+        return aqi
+    for lo_c, hi_c, lo_i, hi_i in breaks:
+        if aqi <= hi_i:
+            span = hi_i - lo_i
+            if span == 0:
+                return float(lo_c)
+            return lo_c + ((aqi - lo_i) / span) * (hi_c - lo_c)
+    lo_c, hi_c, lo_i, hi_i = breaks[-1]
+    span = hi_i - lo_i or 1
+    return lo_c + ((aqi - lo_i) / span) * (hi_c - lo_c)
+
+
+def waqi_time(data):
+    info = data.get("time") or {}
+    stamp = parse_time(info.get("iso"))
+    if stamp:
+        return stamp
+    text = info.get("s")
+    tz = info.get("tz") or "+00:00"
+    if text:
+        return parse_time(f"{text}{tz}")
+    return None
+
+
+def waqi_number(value):
+    if value is None or value == "-":
+        return None
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        return None
+
+
+def parse_waqi(payload, city, now=None):
+    if not isinstance(payload, dict) or payload.get("status") != "ok":
+        return None
+    data = payload.get("data") or {}
+    if not isinstance(data, dict):
+        return None
+    stamp = waqi_time(data)
+    if not age_ok(stamp, READING_MAX, now):
+        return None
+    iaqi = data.get("iaqi") or {}
+    pm25 = concentration_from_us_aqi(waqi_number((iaqi.get("pm25") or {}).get("v")), US_PM25)
+    pm10 = concentration_from_us_aqi(waqi_number((iaqi.get("pm10") or {}).get("v")), US_PM10)
+    if pm25 is None and pm10 is None:
+        overall = waqi_number(data.get("aqi"))
+        dominant = str(data.get("dominentpol") or "")
+        if overall is not None and dominant in ("pm25", "pm10"):
+            breaks = US_PM25 if dominant == "pm25" else US_PM10
+            if dominant == "pm25":
+                pm25 = concentration_from_us_aqi(overall, breaks)
+            else:
+                pm10 = concentration_from_us_aqi(overall, breaks)
+    pm25 = plausible("pm25", pm25)
+    pm10 = plausible("pm10", pm10)
+    if pm25 is None and pm10 is None:
+        return None
+    geo = (data.get("city") or {}).get("geo") or []
+    distance = None
+    if isinstance(geo, (list, tuple)) and len(geo) >= 2:
+        try:
+            distance = km(city["lat"], city["lon"], float(geo[0]), float(geo[1]))
+        except (TypeError, ValueError):
+            distance = None
+    name = ((data.get("city") or {}).get("name")) or "WAQI"
+    return {
+        "name": name,
+        "pm25": pm25,
+        "pm10": pm10,
+        "updated": stamp,
+        "distance_km": distance,
+        "aqi": waqi_number(data.get("aqi")),
     }
 
 
-def fetch_city(city, key):
-    query = urllib.parse.urlencode({
-        "coordinates": f"{city['lat']:.4f},{city['lon']:.4f}",
-        "radius": 25000,
-        "iso": "IN",
-        "parameters_id": 2,
-        "limit": 100,
+def fetch_waqi(city, token, now=None):
+    if not token:
+        return None
+    time.sleep(0.25)
+    quoted = urllib.parse.quote(token, safe="")
+    url = f"{WAQI_API}/geo:{city['lat']:.4f};{city['lon']:.4f}/?token={quoted}"
+    request = urllib.request.Request(url, headers={
+        "Accept": "application/json",
+        "User-Agent": "nexora-aqi",
     })
-    payload = get_json(f"{API}/locations?{query}", key)
-    locations, stale = parse_locations(payload)
-    pm_locations = [station for station in locations if station["has_pm"]]
-    # A location list without a sensors array cannot be matched; keep those and learn from latest.
-    pool = pm_locations or locations
+    try:
+        with urllib.request.urlopen(request, timeout=30) as response:
+            payload = json.load(response)
+    except urllib.error.HTTPError as exc:
+        print(f"{city['name']}: WAQI HTTP {exc.code}")
+        return None
+    except (urllib.error.URLError, TimeoutError, json.JSONDecodeError):
+        print(f"{city['name']}: WAQI request failed")
+        return None
+    return parse_waqi(payload, city, now)
+
+
+def cross_check(city_name, row, waqi):
+    if not row or not waqi or row.get("pm25") is None or waqi.get("pm25") is None:
+        return
+    other = waqi["pm25"]
+    if not other:
+        return
+    ratio = row["pm25"] / other
+    note = "agrees" if 0.67 <= ratio <= 1.5 else "disagrees"
+    print(
+        f"{city_name}: WAQI cross-check {note}, "
+        f"OpenAQ pm25 {row['pm25']} from {row.get('stations_used')} stations, "
+        f"WAQI pm25 {other:.1f}"
+    )
+
+
+def row_from_waqi(waqi):
+    if not waqi:
+        return None
+    if waqi.get("distance_km") is not None and waqi["distance_km"] > CITY_RADIUS_KM:
+        return None
+    if waqi.get("pm25") is None and waqi.get("pm10") is None:
+        return None
+    updated = waqi.get("updated")
+    if updated is None:
+        return None
+    return {
+        "station": waqi.get("name") or "WAQI",
+        "stations_used": 1,
+        "pm25": round(waqi["pm25"], 1) if waqi.get("pm25") is not None else None,
+        "pm10": round(waqi["pm10"], 1) if waqi.get("pm10") is not None else None,
+        "updated": updated.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "feed": "waqi",
+    }
+
+
+def fetch_city(city, key, waqi_token):
+    locations, stale, reported = load_locations(city, key)
     measured = []
     sample = "none"
     latest_rows = 0
     non_pm = 0
     unknown = 0
-    for station in choose_stations(pool, city):
+    finished = True
+    for station in locations:
+        if over_budget():
+            finished = False
+            print(f"{city['name']}: stopped early, {len(measured)} of {len(locations)} stations")
+            break
         try:
             reading, rows, gases, missed = latest_values(station, key)
+        except TimeoutError:
+            finished = False
+            print(f"{city['name']}: stopped early, {len(measured)} of {len(locations)} stations")
+            break
         except urllib.error.HTTPError as exc:
             print(f"{city['name']}: station HTTP {exc.code}")
             continue
@@ -469,20 +800,98 @@ def fetch_city(city, key):
                 shown = reading.get("pm10")
             sample = f"{reading['updated'].strftime('%Y-%m-%dT%H:%M:%SZ')} {label}={shown}"
     measured, dropped = clean_stations(measured)
+    nearby = nearest_measured(measured, city["lat"], city["lon"], CITY_RADIUS_KM)
+    label = nearby[0]["name"] if nearby else ""
+    city_row = row_from(nearby, label)
+    if city_row and not finished:
+        city_row["partial"] = True
+    waqi = None
+    if waqi_token and not over_budget():
+        waqi = fetch_waqi(city, waqi_token)
+        if waqi and waqi.get("distance_km") is not None and waqi["distance_km"] > CITY_RADIUS_KM:
+            print(f"{city['name']}: WAQI station is {waqi['distance_km']:.0f} km away, not used")
+            waqi = None
+    if city_row and waqi:
+        cross_check(city["name"], city_row, waqi)
+    elif not city_row and waqi:
+        city_row = row_from_waqi(waqi)
+        if city_row:
+            print(f"{city['name']}: WAQI fallback pm25 {city_row.get('pm25')} pm10 {city_row.get('pm10')}")
     print(
-        f"{city['name']}: {len(locations)} locations, {len(pm_locations)} with pm25/pm10, "
-        f"{stale} stale, latest rows {latest_rows}, non-PM {non_pm}, unknown ids {unknown}, "
-        f"dropped {dropped} bad readings, sample {sample}"
+        f"{city['name']}: API listed up to {reported}, {len(locations)} active in range, "
+        f"{stale} older than 3h, measured {len(measured)}, dropped {dropped}, "
+        f"median of {city_row['stations_used'] if city_row else 0}, "
+        f"latest rows {latest_rows}, non-PM {non_pm}, unknown ids {unknown}, sample {sample}"
     )
-    nearby = nearest_measured(measured, city["lat"], city["lon"], 5, 25)
-    city_row = row_from(nearby, nearby[0]["name"] if nearby else "")
     area_rows = {}
     for area in city["areas"]:
-        match = nearest_measured(measured, area["lat"], area["lon"], 1, 15)
+        match = nearest_measured(measured, area["lat"], area["lon"], AREA_RADIUS_KM, limit=1)
         area_row = row_from(match, match[0]["name"] if match else "")
         if area_row:
             area_rows[area["key"]] = area_row
     return city_row, area_rows
+
+
+def load_previous():
+    if not OUT_PATH.exists():
+        return {}, {}
+    try:
+        payload = json.loads(OUT_PATH.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return {}, {}
+    return payload.get("cities") or {}, payload.get("areas") or {}
+
+
+def prefer_row(previous, fresh, now=None):
+    if not fresh:
+        return previous
+    if not previous:
+        return fresh
+    if fresh.get("partial"):
+        previous_stamp = parse_time(previous.get("updated"))
+        previous_count = previous.get("stations_used") or 0
+        fresh_count = fresh.get("stations_used") or 0
+        if previous_count > fresh_count and age_ok(previous_stamp, READING_MAX, now):
+            return previous
+    return fresh
+
+
+def merge_rows(previous, fresh, now=None):
+    now = now or datetime.now(timezone.utc)
+    merged = {}
+    for key, row in (previous or {}).items():
+        if age_ok(parse_time((row or {}).get("updated")), KEEP_MAX, now):
+            merged[key] = row
+    for key, row in (fresh or {}).items():
+        if not row:
+            continue
+        merged[key] = prefer_row(merged.get(key), row, now)
+    return merged
+
+
+def public_rows(rows):
+    cleaned = {}
+    for key, row in rows.items():
+        if not row:
+            continue
+        cleaned[key] = {field: value for field, value in row.items() if field != "partial"}
+    return cleaned
+
+
+def signature(rows):
+    items = []
+    for key in sorted(rows):
+        row = rows[key] or {}
+        items.append((
+            key,
+            row.get("pm25"),
+            row.get("pm10"),
+            row.get("stations_used"),
+            row.get("updated"),
+            row.get("station"),
+            row.get("feed") or "openaq",
+        ))
+    return tuple(items)
 
 
 def write_snapshot(city_rows, area_rows):
@@ -497,11 +906,15 @@ def write_snapshot(city_rows, area_rows):
 
 def main() -> None:
     global _started
-    import os
     key = os.environ.get("OPENAQ_API_KEY", "").strip()
     if not key:
         print("OPENAQ_API_KEY is not set. Leaving the OpenAQ file unchanged.")
         return
+    waqi_token = os.environ.get("WAQI_TOKEN", "").strip()
+    if waqi_token:
+        print("WAQI_TOKEN is set. Using it as a cross-check and as a fallback when OpenAQ has no fresh median.")
+    else:
+        print("WAQI_TOKEN is not set. OpenAQ stations are used on their own.")
     cities = load_targets()
     _started = time.monotonic()
     city_rows = {}
@@ -512,28 +925,39 @@ def main() -> None:
             print("Stopped early to stay within the time budget.")
             break
         try:
-            city_row, found_areas = fetch_city(city, key)
+            city_row, found_areas = fetch_city(city, key, waqi_token)
         except SystemExit:
             if city_rows or area_rows:
-                write_snapshot(city_rows, area_rows)
-                print(f"Wrote partial snapshot: {len(city_rows)} cities, {len(area_rows)} areas.")
+                previous_cities, previous_areas = load_previous()
+                merged_cities = public_rows(merge_rows(previous_cities, city_rows))
+                merged_areas = public_rows(merge_rows(previous_areas, area_rows))
+                write_snapshot(merged_cities, merged_areas)
+                print(f"Wrote partial snapshot: {len(merged_cities)} cities, {len(merged_areas)} areas.")
             raise
         except (urllib.error.URLError, TimeoutError, json.JSONDecodeError) as exc:
-            reason = getattr(exc, "reason", None) or exc
-            print(f"{city['name']}: skipped ({reason})")
+            print(f"{city['name']}: skipped ({redact(getattr(exc, 'reason', None) or exc)})")
             failed.append(city["name"])
             continue
         if city_row:
             city_rows[city["name"]] = city_row
         area_rows.update(found_areas)
-    if not city_rows and not area_rows:
+    previous_cities, previous_areas = load_previous()
+    merged_cities = public_rows(merge_rows(previous_cities, city_rows))
+    merged_areas = public_rows(merge_rows(previous_areas, area_rows))
+    if not merged_cities and not merged_areas:
         print(f"OpenAQ returned no fresh station readings ({len(failed)} cities skipped, {_requests} requests). Leaving the file unchanged.")
         if failed:
             raise SystemExit(1)
         return
-    write_snapshot(city_rows, area_rows)
+    if signature(previous_cities) == signature(merged_cities) and signature(previous_areas) == signature(merged_areas):
+        print(
+            f"OpenAQ snapshot matches the file already on disk "
+            f"({len(merged_cities)} cities, {_requests} requests, {len(failed)} cities skipped)."
+        )
+        return
+    write_snapshot(merged_cities, merged_areas)
     print(
-        f"Wrote {len(city_rows)} OpenAQ cities and {len(area_rows)} areas "
+        f"Wrote {len(merged_cities)} OpenAQ cities and {len(merged_areas)} areas "
         f"({_requests} requests, {len(failed)} cities skipped)."
     )
 

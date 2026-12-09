@@ -2,7 +2,8 @@ name: OpenAQ readings
 
 on:
   schedule:
-    - cron: "47 * * * *"
+    # Every 15 minutes, off the hour so a delayed GitHub cron still overlaps the next slot.
+    - cron: "7,22,37,52 * * * *"
   workflow_dispatch:
 
 permissions:
@@ -15,6 +16,7 @@ concurrency:
 jobs:
   refresh:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
         with:
@@ -25,6 +27,7 @@ jobs:
       - name: Fetch OpenAQ readings
         env:
           OPENAQ_API_KEY: ${{ secrets.OPENAQ_API_KEY }}
+          WAQI_TOKEN: ${{ secrets.WAQI_TOKEN }}
         run: python aqi-forecast/fetch_openaq.py
       - name: Commit the snapshot when it changed
         run: |
